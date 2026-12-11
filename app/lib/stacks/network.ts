@@ -80,6 +80,11 @@ export const STRATEGIES: Record<StrategyName, ContractRef | null> = {
   "dual-stacking": DUAL_STRATEGY,
 };
 
+// Routes that supply into an oracle-priced protocol (Zest) must carry a fresh
+// Pyth price update on withdraw. Others (dual-stacking rewards, preview) pass
+// `none`.
+export const STRATEGIES_NEEDING_PRICE_FEED: ReadonlySet<StrategyName> = new Set<StrategyName>(["zest"]);
+
 // Hiro explorer link for a "<address>.<contract-name>" id, so users can verify
 // exactly what a strategy contract does on-chain.
 export function explorerContractUrl(contractId: string): string {

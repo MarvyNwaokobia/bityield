@@ -3,14 +3,18 @@ import { JsonRpcErrorCode, request } from '@stacks/connect';
 // object: production tree-shaking strips the namespace's methods (`Cl.uint is
 // not a function`), but directly-referenced named exports survive.
 import { uintCV, stringAsciiCV, principalCV, bufferCV, someCV, noneCV, type ClarityValue } from '@stacks/transactions';
-import { HIRO_API_URL, NETWORK_NAME, SBTC_TOKEN, YIELD_ROUTER, STRATEGIES, type StrategyName, toContractId } from './network';
+import {
+  HIRO_API_URL,
+  NETWORK_NAME,
+  SBTC_TOKEN,
+  YIELD_ROUTER,
+  STRATEGIES,
+  STRATEGIES_NEEDING_PRICE_FEED,
+  type StrategyName,
+  toContractId,
+} from './network';
 import { fetchPythPriceFeedBytes } from './pyth';
 import { getRoute } from '@/lib/strategies';
-
-// Routes that supply into an oracle-priced protocol (Zest) must carry a fresh
-// Pyth price update on withdraw. Others (dual-stacking rewards, preview) pass
-// `none`.
-const STRATEGIES_NEEDING_PRICE_FEED: ReadonlySet<StrategyName> = new Set<StrategyName>(['zest']);
 
 export type TxOutcome =
   | { status: 'success'; txid: string }
