@@ -6,6 +6,7 @@ import { ConnectWalletButton } from '../components/ConnectWalletButton';
 import { PrimaryLinkButton } from '../components/Button';
 import { DocsToc } from '../components/DocsToc';
 import { PausedNotice } from '../components/PausedNotice';
+import { ZEST_V2_OPEN } from '@/lib/strategies';
 
 export const metadata: Metadata = {
   title: 'Documentation · BitYield',
@@ -198,8 +199,8 @@ export default function DocsPage() {
                 </Step>
                 <Step n={3} title="Make a deposit">
                   <p>
-                    Deposits are paused at the moment. When they are open: go to Deposit, enter an
-                    amount, and choose a yield route. You will see the route, the live rate, and a
+                    {ZEST_V2_OPEN ? 'Go' : 'Deposits are paused at the moment. When they are open: go'} to
+                    Deposit, enter an amount, and choose a yield route. You will see the route, the live rate, and a
                     plain-language risk panel before you confirm. Confirming signs a single
                     transaction. The fee is sponsored, so you pay zero STX.
                   </p>
@@ -214,8 +215,9 @@ export default function DocsPage() {
                 <Step n={5} title="Withdraw">
                   <p>
                     Withdraw from the Dashboard. Your principal plus any accrued yield returns to your
-                    Stacks wallet as sBTC in a single sponsored transaction. Zest withdrawals only
-                    work part of the time; see Yield routes below.
+                    Stacks wallet as sBTC in a single sponsored transaction. {ZEST_V2_OPEN
+                      ? 'Withdrawals can fail for reasons that depend on the route; see Yield routes below.'
+                      : 'Zest withdrawals only work part of the time; see Yield routes below.'}
                   </p>
                 </Step>
               </div>
@@ -224,12 +226,30 @@ export default function DocsPage() {
             <Section id="yield-routes" title="Yield routes">
               <p>
                 BitYield routes deposits through a router into pluggable strategy contracts, each
-                targeting a different Bitcoin yield source. No route is open for deposits right now.
+                targeting a different Bitcoin yield source.{' '}
+                {ZEST_V2_OPEN ? 'One route is open for deposits.' : 'No route is open for deposits right now.'}
               </p>
               <div className="space-y-3">
+                {ZEST_V2_OPEN && (
+                  <div className="bg-zinc-900/60 border border-zinc-800 rounded-xl p-4">
+                    <div className="flex items-center gap-2 flex-wrap mb-1">
+                      <span className="font-semibold text-white">Zest V2 Vault</span>
+                    </div>
+                    <p className="text-sm">
+                      Supplies sBTC to Zest&apos;s V2 sBTC vault, where borrowers pay interest. The rate
+                      moves with borrowing demand and can be close to zero. Each user&apos;s share of the
+                      vault is tracked separately.
+                    </p>
+                    <p className="text-sm mt-2">
+                      A withdrawal fails if Zest has paused withdrawals or lent out too much of the
+                      vault. Nothing moves, and you can try again later. A loss inside Zest would reduce
+                      what you get back.
+                    </p>
+                  </div>
+                )}
                 <div className="bg-zinc-900/60 border border-zinc-800 rounded-xl p-4">
                   <div className="flex items-center gap-2 flex-wrap mb-1">
-                    <span className="font-semibold text-white">Zest</span>
+                    <span className="font-semibold text-white">{ZEST_V2_OPEN ? 'Zest (older market)' : 'Zest'}</span>
                     <Pill tone="preview">Paused</Pill>
                   </div>
                   <p className="text-sm">
@@ -239,7 +259,7 @@ export default function DocsPage() {
                   <p className="text-sm mt-2">
                     Each withdrawal needs a signed price update less than a few minutes old. We reuse
                     one that Zest users have posted on-chain, so a withdrawal only works part of the
-                    time. A failed try moves nothing. A route into Zest&apos;s V2 market is planned.
+                    time. A failed try moves nothing.{!ZEST_V2_OPEN && ' A route into Zest’s V2 market is planned.'}
                   </p>
                   <a
                     href="https://docs.zestprotocol.com/stacks/market/migration"
@@ -293,10 +313,10 @@ export default function DocsPage() {
                 </div>
               </div>
               <Callout tone="warn">
-                <span className="text-zinc-300 font-medium">What is next.</span> A route into
-                Zest&apos;s V2 sBTC vault, then StackingDAO&apos;s stBTC for Bitcoin Staking yield when
-                it accepts deposits. Neither is built yet. Deposits reopen only after a new route has
-                completed a real deposit and withdrawal on mainnet.
+                <span className="text-zinc-300 font-medium">What is next.</span>{' '}
+                {ZEST_V2_OPEN
+                  ? 'StackingDAO’s stBTC for Bitcoin Staking yield, once it accepts deposits.'
+                  : 'A route into Zest’s V2 sBTC vault, then StackingDAO’s stBTC for Bitcoin Staking yield when it accepts deposits. Deposits reopen only after a new route has completed a real deposit and withdrawal on mainnet.'}
               </Callout>
             </Section>
 
@@ -344,6 +364,11 @@ export default function DocsPage() {
                 <li>
                   Router: <Mono>SP37FXV56C8S6TNYGVTB06TE9Y449638WG9VK71YB.yield-router</Mono>
                 </li>
+                {ZEST_V2_OPEN && (
+                  <li>
+                    Zest V2 strategy: <Mono>SP37FXV56C8S6TNYGVTB06TE9Y449638WG9VK71YB.zest-v2-strategy</Mono>
+                  </li>
+                )}
                 <li>
                   Zest strategy: <Mono>SP37FXV56C8S6TNYGVTB06TE9Y449638WG9VK71YB.zest-strategy-live-v4</Mono>
                 </li>
@@ -415,7 +440,7 @@ export default function DocsPage() {
               <ul className="list-disc pl-5 space-y-2">
                 <li>
                   <Link href="/deposit" className="text-bitcoin hover:underline">Deposit</Link>{' '}
-                  : paused for now.
+                  {ZEST_V2_OPEN ? ': put sBTC into a route.' : ': paused for now.'}
                 </li>
                 <li>
                   <Link href="/dashboard" className="text-bitcoin hover:underline">Dashboard</Link>{' '}

@@ -176,6 +176,32 @@ test('a dust deposit comes back, less at most 2 sats of rounding', () => {
   console.log(`      100 sats came back as ${paid}`);
 });
 
+// The app signs Zest V2 calls in deny mode, so any movement it does not declare
+// aborts the transaction. Keep this in step with app/lib/stacks/tx.ts.
+test('a deposit and a withdrawal move only what the app declares', () => {
+  // Every asset leaving a principal. Mints and prints need no declaration.
+  const outgoing = (r) =>
+    r.events
+      .filter((e) => !['print_event', 'ft_mint_event', 'nft_mint_event'].includes(e.event))
+      .map((e) => `${e.event} ${e.data.sender} ${e.data.asset_identifier} ${e.data.amount}`);
+  const asset = `${SBTC}::sbtc-token`;
+
+  const d = deposit(ALICE, 20_000);
+  const id = num(okValue(d, 'deposit'));
+  assert.deepEqual(outgoing(d), [
+    `ft_transfer_event ${ALICE} ${asset} 20000`,
+    `ft_transfer_event ${STRATEGY} ${asset} 20000`,
+  ]);
+
+  const held = shares();
+  const w = withdraw(ALICE, id);
+  const paid = num(okValue(w, 'withdraw'));
+  assert.deepEqual(outgoing(w), [
+    `ft_burn_event ${STRATEGY} ${VAULT}::zft ${held}`,
+    `ft_transfer_event ${VAULT} ${asset} ${paid}`,
+  ]);
+});
+
 test('if Zest pauses redemptions, the withdrawal fails and nothing is lost', () => {
   const id = open(ALICE, 50_000);
   const held = account(ALICE);

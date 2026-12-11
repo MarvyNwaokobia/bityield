@@ -2,16 +2,18 @@ import { JsonRpcErrorCode, request } from '@stacks/connect';
 // Import the CV factory functions directly rather than via the `Cl` namespace
 // object: production tree-shaking strips the namespace's methods (`Cl.uint is
 // not a function`), but directly-referenced named exports survive.
-import { uintCV, stringAsciiCV, principalCV, bufferCV, someCV, noneCV, type ClarityValue } from '@stacks/transactions';
+import { uintCV, stringAsciiCV, principalCV, bufferCV, someCV, noneCV, type ClarityValue, type PostCondition } from '@stacks/transactions';
 import {
   HIRO_API_URL,
   NETWORK_NAME,
+  SBTC_ASSET_ID,
   SBTC_TOKEN,
   YIELD_ROUTER,
   STRATEGIES,
   STRATEGIES_NEEDING_PRICE_FEED,
   type StrategyName,
   toContractId,
+  ZEST_V2_VAULT_ID,
 } from './network';
 import { fetchPythPriceFeedBytes } from './pyth';
 import { getRoute } from '@/lib/strategies';
@@ -111,6 +113,32 @@ async function pollTxStatus(txid: string, timeoutMs: number, onSeen?: () => void
   return { status: 'timeout' };
 }
 
+// Every asset movement a Zest V2 call makes, so it can be signed in deny mode.
+// The strategy runs with the user as tx-sender; these stop the call from moving
+// anything else out of the wallet.
+function zestV2DepositLimits(owner: string, strategy: string, amountSats: number): PostCondition[] {
+  const asset = SBTC_ASSET_ID as `${string}.${string}::${string}`;
+  return [
+    { type: 'ft-postcondition', address: owner, condition: 'eq', amount: String(amountSats), asset },
+    { type: 'ft-postcondition', address: strategy, condition: 'eq', amount: String(amountSats), asset },
+  ];
+}
+
+// Nothing may leave the user's wallet: the strategy burns its vault shares and
+// the vault pays out.
+function zestV2WithdrawLimits(strategy: string): PostCondition[] {
+  return [
+    { type: 'ft-postcondition', address: strategy, condition: 'gte', amount: '1', asset: `${ZEST_V2_VAULT_ID}::zft` },
+    {
+      type: 'ft-postcondition',
+      address: ZEST_V2_VAULT_ID,
+      condition: 'gte',
+      amount: '1',
+      asset: SBTC_ASSET_ID as `${string}.${string}::${string}`,
+    },
+  ];
+}
+
 /**
  * Signs a `yield-router` contract call with the connected wallet using a
  * sponsored transaction (the user never pays or sees an STX fee), hands the
@@ -120,7 +148,8 @@ async function pollTxStatus(txid: string, timeoutMs: number, onSeen?: () => void
 async function submitSponsoredContractCall(
   functionName: 'deposit' | 'withdraw',
   functionArgs: ClarityValue[],
-  { onPhase, onTxId, timeoutMs = DEFAULT_TIMEOUT_MS }: SubmitOptions
+  { onPhase, onTxId, timeoutMs = DEFAULT_TIMEOUT_MS }: SubmitOptions,
+  postConditions?: PostCondition[]
 ): Promise<TxOutcome> {
   if (!YIELD_ROUTER) {
     throw new Error('YieldRouter contract is not configured (NEXT_PUBLIC_YIELD_ROUTER_ADDRESS).');
@@ -135,9 +164,11 @@ async function submitSponsoredContractCall(
       functionArgs,
       network: NETWORK_NAME,
       sponsored: true,
-      // deposit/withdraw move sBTC via ft-transfer? without declaring matching
-      // post-conditions, so Deny mode (the default) would abort the tx.
-      postConditionMode: 'allow',
+      // The older routes have no declared post-conditions, so deny mode would
+      // abort them.
+      ...(postConditions
+        ? { postConditions, postConditionMode: 'deny' as const }
+        : { postConditionMode: 'allow' as const }),
     });
   } catch (err) {
     const code = (err as { code?: number }).code;
@@ -164,6 +195,7 @@ async function submitSponsoredContractCall(
 }
 
 export async function submitDepositTx(
+  owner: string,
   amountSats: number,
   strategyName: StrategyName,
   options: SubmitOptions = {}
@@ -187,7 +219,8 @@ export async function submitDepositTx(
       principalCV(toContractId(strategy)),
       principalCV(toContractId(SBTC_TOKEN)),
     ],
-    options
+    options,
+    strategyName === 'zest-v2' ? zestV2DepositLimits(owner, toContractId(strategy), amountSats) : undefined
   );
 }
 
@@ -220,6 +253,7 @@ export async function submitWithdrawTx(
       principalCV(toContractId(SBTC_TOKEN)),
       priceFeed,
     ],
-    options
+    options,
+    strategyName === 'zest-v2' ? zestV2WithdrawLimits(toContractId(strategy)) : undefined
   );
 }

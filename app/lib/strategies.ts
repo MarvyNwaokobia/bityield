@@ -14,6 +14,8 @@ export interface StrategyOption {
   positionNote?: string;
   /** Set while withdrawals from this route are known to be failing. */
   withdrawWarning?: string;
+  /** What the owner key can do to this route, where it differs from the default. */
+  adminNote?: string;
 }
 
 export const STATUS_LABEL: Record<RouteStatus, string> = {
@@ -23,10 +25,26 @@ export const STATUS_LABEL: Record<RouteStatus, string> = {
   preview: 'Preview',
 };
 
+// The Zest V2 route stays hidden until its contract is deployed, registered and
+// has completed a real deposit and withdrawal. Set the variable to try it locally.
+export const ZEST_V2_OPEN = process.env.NEXT_PUBLIC_ZEST_V2_OPEN === 'true';
+
+const ZEST_V2: StrategyOption = {
+  id: 'zest-v2',
+  name: 'Zest V2 Vault',
+  targetProtocol: 'Zest Protocol',
+  risk: 'Medium',
+  status: 'live',
+  desc: 'Supplies your sBTC to Zest’s V2 sBTC vault, where borrowers pay interest. The rate moves with borrowing demand and can be close to zero.',
+  riskNote: 'Your sBTC is supplied to Zest’s V2 sBTC vault. If Zest pauses withdrawals or has lent out too much of the vault, a withdrawal fails without moving anything and can be retried. A loss inside Zest would reduce what you get back. The contracts are not independently audited.',
+  adminNote: 'One owner key controls the router. This route’s contract gives the owner no way to move deposits, but the owner can change which contract the route points to, which would block withdrawals. The app signs with limits so that no other sBTC can leave your wallet.',
+};
+
 // Only a 'live' route accepts deposits. Marking one live again reopens the
 // deposit flow across the app. Rates are never hardcoded here: they are read
 // on-chain (see `getLiveApyPercent`) and shown only for live routes.
 export const STRATEGY_OPTIONS: StrategyOption[] = [
+  ...(ZEST_V2_OPEN ? [ZEST_V2] : []),
   {
     id: 'zest',
     name: 'Zest Lending',

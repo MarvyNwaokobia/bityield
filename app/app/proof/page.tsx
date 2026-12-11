@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Logo } from '../components/Logo';
 import { fetchRouterStats, txsToCsv, type RouterStats } from '@/lib/stacks/analytics';
 import { satsToBtc } from '@/lib/stacks/format';
+import { ZEST_V2_OPEN } from '@/lib/strategies';
 import {
   NETWORK_NAME,
   YIELD_ROUTER,
@@ -65,7 +66,7 @@ export default function ProofPage() {
   const contracts: { label: string; id: string | null }[] = [
     { label: 'YieldRouter', id: YIELD_ROUTER ? toContractId(YIELD_ROUTER) : null },
     { label: 'sBTC token', id: SBTC_TOKEN ? toContractId(SBTC_TOKEN) : null },
-    ...(Object.keys(STRATEGIES) as StrategyName[]).map((name) => ({
+    ...(Object.keys(STRATEGIES) as StrategyName[]).filter((name) => name !== 'zest-v2' || ZEST_V2_OPEN).map((name) => ({
       label: `${name} strategy`,
       id: STRATEGIES[name] ? toContractId(STRATEGIES[name]!) : null,
     })),

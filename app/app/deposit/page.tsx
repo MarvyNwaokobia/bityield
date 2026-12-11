@@ -5,7 +5,7 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useWallet } from '@/lib/stacks/wallet';
 import { getSbtcBalanceSats } from '@/lib/stacks/balances';
-import { getLiveApyPercent } from '@/lib/stacks/contract';
+import { getOpenRouteRates } from '@/lib/stacks/contract';
 import { submitDepositTx, type TxPhase } from '@/lib/stacks/tx';
 import { satsToBtc, SATS_PER_BTC, formatApyPercent } from '@/lib/stacks/format';
 import { trackEvent } from '@/lib/track';
@@ -27,6 +27,7 @@ type Step = 'amount' | 'confirm' | 'pending' | 'success' | 'error';
 // Where a user can read about the underlying protocol itself, not just
 // BitYield's summary of it.
 const PROTOCOL_LINKS: Partial<Record<StrategyName, string>> = {
+  'zest-v2': 'https://www.zestprotocol.com/',
   zest: 'https://www.zestprotocol.com/',
 };
 
@@ -53,18 +54,9 @@ function DepositInner() {
 
   useEffect(() => {
     let cancelled = false;
-    (async () => {
-      const [zest, dualStacking] = await Promise.all([
-        getLiveApyPercent('zest'),
-        getLiveApyPercent('dual-stacking'),
-      ]);
-      if (cancelled) return;
-      setLiveApyPercent((prev) => ({
-        ...prev,
-        ...(zest !== null ? { zest } : {}),
-        ...(dualStacking !== null ? { 'dual-stacking': dualStacking } : {}),
-      }));
-    })();
+    getOpenRouteRates().then((rates) => {
+      if (!cancelled) setLiveApyPercent(rates);
+    });
     return () => {
       cancelled = true;
     };
@@ -100,6 +92,7 @@ function DepositInner() {
   const amountSats = Math.round(numericAmount * SATS_PER_BTC);
 
   const handleConfirm = async () => {
+    if (!address) return;
     setStep('pending');
     setErrorMessage(null);
     setPhase('signing');
@@ -107,7 +100,7 @@ function DepositInner() {
     trackEvent('deposit_attempted', { wallet: address ?? undefined, strategy: selectedStrategy, amountSats });
     let lastTxid: string | undefined;
     try {
-      const outcome = await submitDepositTx(amountSats, selectedStrategy, {
+      const outcome = await submitDepositTx(address, amountSats, selectedStrategy, {
         onPhase: setPhase,
         onTxId: (id) => {
           lastTxid = id;
@@ -404,9 +397,10 @@ function DepositInner() {
                   {NETWORK_NAME === 'mainnet' ? ' mainnet' : ' Stacks testnet'} and are not yet independently audited. Deposit only what you are comfortable testing with.
                 </li>
                 <li>
-                  <span className="font-medium text-zinc-300">Admin key risk.</span> One owner key controls these
-                  contracts and has emergency functions that can move the funds they hold. Ownership moves to a
-                  multisig before any public launch.
+                  <span className="font-medium text-zinc-300">Admin key risk.</span>{' '}
+                  {selectedStrategyOption.adminNote ??
+                    'One owner key controls these contracts and has emergency functions that can move the funds they hold.'}{' '}
+                  Ownership moves to a multisig before any public launch.
                 </li>
                 <li>
                   <span className="font-medium text-zinc-300">sBTC peg risk.</span> sBTC is backed 1:1 by BTC held by the sBTC

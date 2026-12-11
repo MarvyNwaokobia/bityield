@@ -8,6 +8,7 @@ import { explorerTxUrl } from '@/lib/stacks/network';
 import { ArrowDownIcon, ArrowUpIcon, ExternalIcon } from './Icons';
 
 export function strategyLabel(name: string | null): string {
+  if (name === 'zest-v2') return 'Zest V2 Vault';
   if (name === 'zest') return 'Zest Lending';
   if (name === 'hermetica') return 'Hermetica Structured';
   if (name === 'dual-stacking') return 'Dual Stacking';

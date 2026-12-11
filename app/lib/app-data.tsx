@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useWallet } from '@/lib/stacks/wallet';
 import { getSbtcBalanceSats } from '@/lib/stacks/balances';
-import { getLiveApyPercent, getPositions, type Position } from '@/lib/stacks/contract';
+import { getOpenRouteRates, getPositions, type Position } from '@/lib/stacks/contract';
 import { STRATEGY_OPTIONS } from '@/lib/strategies';
 import { fetchUserActivity, type RouterTx } from '@/lib/stacks/analytics';
 import type { StrategyName } from '@/lib/stacks/network';
@@ -82,12 +82,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   }, [address, refresh]);
 
   useEffect(() => {
-    Promise.all([getLiveApyPercent('zest'), getLiveApyPercent('dual-stacking')]).then(([zest, dual]) => {
-      const next: Partial<Record<StrategyName, number>> = {};
-      if (zest !== null) next.zest = zest;
-      if (dual !== null) next['dual-stacking'] = dual;
-      setLiveApy(next);
-    });
+    getOpenRouteRates().then(setLiveApy);
   }, []);
 
   const value = useMemo<AppData>(() => {

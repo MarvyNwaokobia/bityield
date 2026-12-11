@@ -44,6 +44,10 @@ export const DUAL_STRATEGY_ADDRESS =
   process.env.NEXT_PUBLIC_DUAL_STRATEGY_ADDRESS ??
   (YIELD_ROUTER_ADDRESS ? `${YIELD_ROUTER_ADDRESS.split('.')[0]}.dual-stacking-strategy` : "");
 
+export const ZEST_V2_STRATEGY_ADDRESS =
+  process.env.NEXT_PUBLIC_ZEST_V2_STRATEGY_ADDRESS ??
+  (YIELD_ROUTER_ADDRESS ? `${YIELD_ROUTER_ADDRESS.split('.')[0]}.zest-v2-strategy` : "");
+
 // Falls back to this project's mock-sbtc-token (deployed alongside yield-router)
 // until the real sBTC testnet token principal is known — see contracts/DEPLOYMENT.md.
 export const SBTC_CONTRACT_ADDRESS = process.env.NEXT_PUBLIC_SBTC_CONTRACT_ADDRESS ?? "";
@@ -76,11 +80,16 @@ export const MOCK_YIELD_STRATEGY = parseContractId(MOCK_YIELD_STRATEGY_ADDRESS);
 export const ZEST_STRATEGY = parseContractId(ZEST_STRATEGY_ADDRESS);
 export const HERMETICA_STRATEGY = parseContractId(HERMETICA_STRATEGY_ADDRESS);
 export const DUAL_STRATEGY = parseContractId(DUAL_STRATEGY_ADDRESS);
+export const ZEST_V2_STRATEGY = parseContractId(ZEST_V2_STRATEGY_ADDRESS);
 
-export type StrategyName = "zest" | "hermetica" | "dual-stacking" | "mock-yield";
+// Zest's V2 sBTC vault. Its share token is the asset `zft`.
+export const ZEST_V2_VAULT_ID = "SP1A27KFY4XERQCCRCARCYD1CC5N7M6688BSYADJ7.v0-vault-sbtc";
+
+export type StrategyName = "zest-v2" | "zest" | "hermetica" | "dual-stacking" | "mock-yield";
 
 export const STRATEGIES: Record<StrategyName, ContractRef | null> = {
   "mock-yield": MOCK_YIELD_STRATEGY,
+  "zest-v2": ZEST_V2_STRATEGY,
   "zest": ZEST_STRATEGY,
   "hermetica": HERMETICA_STRATEGY,
   "dual-stacking": DUAL_STRATEGY,

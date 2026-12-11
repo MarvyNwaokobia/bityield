@@ -2,6 +2,7 @@ import { uintCV, principalCV, hexToCV, type TupleCV, type UIntCV } from '@stacks
 import { fetchCallReadOnlyFunction } from '@stacks/transactions';
 import { network, YIELD_ROUTER, HIRO_API_URL, STRATEGIES, type StrategyName } from './network';
 import { CT, cvType } from './clarity-runtime';
+import { STRATEGY_OPTIONS } from '@/lib/strategies';
 
 function asUint(value: UIntCV): bigint {
   return BigInt(value.value);
@@ -17,14 +18,13 @@ function asUint(value: UIntCV): bigint {
  *   u100000000 = 100%, and cross-checked: the same reserve's
  *   current-variable-borrow-rate of 5001121 converts to a plausible 5.001%
  *   borrow APY under this formula). percent = raw / 1,000,000.
- * - Dual Stacking: returns its stored base rate directly in basis points
- *   (DUAL-BASE-APR-BPS). percent = raw / 100.
+ * - Zest V2 and Dual Stacking: return basis points. percent = raw / 100.
  *
  * Returns null if the strategy isn't configured, has no live-verified
  * conversion (Hermetica/mock-yield), or the read fails.
  */
 export async function getLiveApyPercent(name: StrategyName): Promise<number | null> {
-  if (name !== 'zest' && name !== 'dual-stacking') return null;
+  if (!LIVE_PROTOCOL_STRATEGIES.has(name)) return null;
   const ref = STRATEGIES[name];
   if (!ref) return null;
   try {
@@ -43,6 +43,13 @@ export async function getLiveApyPercent(name: StrategyName): Promise<number | nu
   } catch {
     return null;
   }
+}
+
+/** Current rates of the routes that are open for deposits. */
+export async function getOpenRouteRates(): Promise<Partial<Record<StrategyName, number>>> {
+  const open = STRATEGY_OPTIONS.filter((o) => o.status === 'live');
+  const rates = await Promise.all(open.map(async (o) => [o.id, await getLiveApyPercent(o.id)] as const));
+  return Object.fromEntries(rates.filter(([, rate]) => rate !== null));
 }
 
 export interface Position {
@@ -80,7 +87,7 @@ export interface Position {
 // data-var endpoint. Hermetica and mock-yield pay a fixed synthetic rate with
 // no external protocol behind them, so the router's formula is already the
 // correct source for those — no override needed.
-const LIVE_PROTOCOL_STRATEGIES: ReadonlySet<string> = new Set(['zest', 'dual-stacking']);
+const LIVE_PROTOCOL_STRATEGIES: ReadonlySet<string> = new Set(['zest-v2', 'zest', 'dual-stacking']);
 
 interface LiveStrategyTotals {
   totalValueSats: bigint;
@@ -96,7 +103,33 @@ async function fetchTotalPrincipalSats(address: string, name: string): Promise<b
   return cvType(cv) === CT.uint ? asUint(cv as UIntCV) : null;
 }
 
-async function fetchLiveStrategyTotals(name: StrategyName): Promise<LiveStrategyTotals | null> {
+// Zest V2 records each owner's vault shares, so principal and current value are
+// read for that owner instead of for the whole strategy.
+async function fetchZestV2Totals(owner: string): Promise<LiveStrategyTotals | null> {
+  const ref = STRATEGIES['zest-v2'];
+  if (!ref) return null;
+  const read = (functionName: string) =>
+    fetchCallReadOnlyFunction({
+      contractAddress: ref.address,
+      contractName: ref.name,
+      functionName,
+      functionArgs: [principalCV(owner)],
+      senderAddress: owner,
+      network,
+    });
+  try {
+    const [account, value] = await Promise.all([read('get-account'), read('get-account-value')]);
+    if (cvType(account) !== CT.tuple || cvType(value) !== CT.uint) return null;
+    const { principal } = (account as TupleCV).value;
+    if (cvType(principal) !== CT.uint) return null;
+    return { totalValueSats: asUint(value as UIntCV), totalPrincipalSats: asUint(principal as UIntCV) };
+  } catch {
+    return null;
+  }
+}
+
+async function fetchLiveStrategyTotals(name: StrategyName, owner: string): Promise<LiveStrategyTotals | null> {
+  if (name === 'zest-v2') return fetchZestV2Totals(owner);
   const ref = STRATEGIES[name];
   if (!ref) return null;
   try {
@@ -153,7 +186,7 @@ export async function getPositions(address: string): Promise<Position[]> {
       (s): s is StrategyName => LIVE_PROTOCOL_STRATEGIES.has(s)
     );
     const [liveTotalsEntries, liveApyEntries] = await Promise.all([
-      Promise.all(liveStrategyNames.map(async (s) => [s, await fetchLiveStrategyTotals(s)] as const)),
+      Promise.all(liveStrategyNames.map(async (s) => [s, await fetchLiveStrategyTotals(s, address)] as const)),
       Promise.all(liveStrategyNames.map(async (s) => [s, await getLiveApyPercent(s)] as const)),
     ]);
     const liveTotals = new Map(liveTotalsEntries);

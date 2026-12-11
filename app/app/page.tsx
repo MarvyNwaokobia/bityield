@@ -9,6 +9,7 @@ import { RevealOnScroll, RevealItem } from './components/RevealOnScroll';
 import { PrimaryLinkButton } from './components/Button';
 import { WaitlistForm } from './components/WaitlistForm';
 import { PausedNotice } from './components/PausedNotice';
+import { ZEST_V2_OPEN } from '@/lib/strategies';
 import { fadeSlideUp, staggerContainer } from '@/lib/motion';
 import { fetchRouterStats, type RouterStats } from '@/lib/stacks/analytics';
 import { satsToBtc } from '@/lib/stacks/format';
@@ -64,7 +65,7 @@ const INFRA = [
   { name: 'sBTC', role: '1:1 Bitcoin-backed asset', live: true },
   { name: 'Leather', role: 'Wallet & connection', live: true },
   { name: 'Hiro', role: 'Stacks API & tooling', live: true },
-  { name: 'Zest Protocol', role: 'BTC lending yield', live: false },
+  { name: 'Zest Protocol', role: 'BTC lending yield', live: ZEST_V2_OPEN },
   { name: 'StackingDAO', role: 'Bitcoin staking yield', live: false },
   { name: 'Hermetica', role: 'Structured BTC yield', live: false },
 ];
@@ -74,7 +75,9 @@ const FAQ: { q: string; a: ReactNode }[] = [
   { q: 'Why don’t I pay gas in STX?', a: 'BitYield sponsors it for you. When you sign a deposit or withdrawal, our sponsor account pays the STX network fee, so you can start earning without first going out to buy STX. Sponsorship is part of early access and won’t run forever, so at some point network fees become yours to cover. Even then you won’t need to hold STX, just a small fee settled in sBTC or taken from the yield you’ve already earned.' },
   {
     q: 'Is BitYield earning yield right now?',
-    a: (
+    a: ZEST_V2_OPEN ? (
+      'Yes, through one route: Zest’s V2 sBTC vault. The rate moves with borrowing demand and can be close to zero, and the app shows the live figure before you deposit. Our older Zest and Dual Stacking routes are closed.'
+    ) : (
       <>
         No. Deposits are paused. The Dual Stacking program ended in September 2026, and our strategy
         had been enrolled in an older rewards contract that had already stopped paying, so it never
@@ -92,7 +95,7 @@ const FAQ: { q: string; a: ReactNode }[] = [
       </>
     ),
   },
-  { q: 'Can I withdraw at any time?', a: 'Positions are open-ended, with no lock-up set by BitYield. Dual Stacking positions can be withdrawn from your dashboard. A Zest withdrawal needs a fresh price update that is only available part of the time, so it may take a few tries. A failed try moves nothing.' },
+  { q: 'Can I withdraw at any time?', a: ZEST_V2_OPEN ? 'Positions are open-ended, with no lock-up set by BitYield. A Zest V2 withdrawal fails if Zest has paused withdrawals or lent out too much of its vault. Nothing moves, and you can try again later. Positions on our older Zest route need a fresh price update that is only available part of the time.' : 'Positions are open-ended, with no lock-up set by BitYield. Dual Stacking positions can be withdrawn from your dashboard. A Zest withdrawal needs a fresh price update that is only available part of the time, so it may take a few tries. A failed try moves nothing.' },
   { q: 'What is sBTC, and how do I get it?', a: 'sBTC is Bitcoin on Stacks: 1:1 Bitcoin-backed, so 1 sBTC always equals 1 BTC. You get it by sending BTC through the official sBTC bridge (sbtc.stacks.co), and BitYield links you straight there from the deposit screen.' },
   { q: 'Which wallets are supported?', a: 'We recommend Leather or Xverse. They are the two most widely used Bitcoin wallets built for Stacks, both are free, and either one takes a couple of minutes to set up. Connect in one tap; there is no separate BitYield account to create. If you already use a different Stacks wallet it will most likely work too, but Leather and Xverse are the ones we actively test and support.' },
   { q: 'Is BitYield safe to use?', a: 'BitYield is non-custodial by design: your funds live in open, on-chain smart contracts that only you can withdraw from, never on our servers. Every contract is public and verifiable on the explorer (see the Proof page), and we have deliberately kept them simple and transparent. A third-party security audit is on our roadmap as we scale.' },
@@ -104,6 +107,14 @@ const FAQ: { q: string; a: ReactNode }[] = [
 // ─── Pieces ──────────────────────────────────────────────────────────────────
 
 function StatusPill() {
+  if (ZEST_V2_OPEN) {
+    return (
+      <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3.5 py-1.5 text-xs font-medium text-emerald-400">
+        <span className="h-2 w-2 rounded-full bg-emerald-400" />
+        Live on mainnet
+      </span>
+    );
+  }
   return (
     <span className="inline-flex items-center gap-2 rounded-full border border-amber-500/25 bg-amber-500/10 px-3.5 py-1.5 text-xs font-medium text-amber-400">
       <span className="h-2 w-2 rounded-full bg-amber-400" />
@@ -419,9 +430,9 @@ export default function Home() {
               Be first through the door
             </h2>
             <p className="text-zinc-400 leading-relaxed max-w-lg mx-auto mb-8">
-              BitYield is on Bitcoin mainnet as a controlled demo, with deposits paused. Leave your
-              email and you&rsquo;ll be among the first to hear when they reopen, and among the first
-              let in when we open to everyone.
+              {ZEST_V2_OPEN
+                ? 'BitYield is on Bitcoin mainnet as a controlled demo. Leave your email and you’ll be among the first let in when we open to everyone.'
+                : 'BitYield is on Bitcoin mainnet as a controlled demo, with deposits paused. Leave your email and you’ll be among the first to hear when they reopen, and among the first let in when we open to everyone.'}
             </p>
             <div className="max-w-xl mx-auto">
               <WaitlistForm />
@@ -439,7 +450,9 @@ export default function Home() {
               Put your Bitcoin to work
             </h2>
             <p className="text-lg text-zinc-300 mb-10 leading-relaxed max-w-lg mx-auto">
-              Deposits are paused while we move to new yield routes. Join the waitlist to hear when they reopen.
+              {ZEST_V2_OPEN
+                ? 'Supply sBTC to Zest’s V2 vault, with network fees paid for you.'
+                : 'Deposits are paused while we move to new yield routes. Join the waitlist to hear when they reopen.'}
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
               <PrimaryLinkButton href="/dashboard" className="px-9 py-4 text-base w-full sm:w-auto">Launch App</PrimaryLinkButton>
