@@ -7,29 +7,36 @@
 [![Built on Stacks](https://img.shields.io/badge/Built%20on-Stacks-orange)](https://stacks.co)
 [![Asset](https://img.shields.io/badge/Asset-sBTC-yellow)](https://stacks.co/sbtc)
 [![Network](https://img.shields.io/badge/Deployed%20on-Bitcoin%20Mainnet-brightgreen)](#deployment)
-[![Stage](https://img.shields.io/badge/Stage-Deposits%20paused-orange)](#status)
+[![Stage](https://img.shields.io/badge/Stage-Controlled%20demo-orange)](#status)
 [![License](https://img.shields.io/badge/License-MIT-green)](./LICENSE)
 
 ---
 
 ## Status
 
-**Deposits are paused (December 2026).** Neither yield route is earning:
+**One route is open (December 2026): Zest's V2 sBTC vault.** Borrowers pay
+interest into the vault; the supply rate was about 0.8% a year on 11 December
+2026 and moves with borrowing demand. That day the route completed a real
+mainnet [deposit](https://explorer.hiro.so/txid/0xc8ef27dbd60111868434b079b429ddb5b29faf5990aca81bd74713d695fcb52e?chain=mainnet)
+and [withdrawal](https://explorer.hiro.so/txid/0xb42b9de70b7b7f18e950c89584fd89328051ba3e6b24f178a2e97d9652962a28?chain=mainnet)
+(1,000 sats in, 999 back after vault rounding). A withdrawal fails, without
+moving anything, if Zest has paused withdrawals or lent out too much of the
+vault.
+
+The older routes are closed to deposits:
 
 - **Dual Stacking:** the program closed at Bitcoin block 966,350 (September
   2026). Separately, our strategy had enrolled in an older rewards contract
   (`sbtc-yield-rewards-v3`) that last distributed in November 2025, so it never
   received rewards. Earlier versions of this README described the route as live
   with its first reward pending. That was wrong. Open positions can be withdrawn.
-- **Zest:** the strategy supplies into Stacks Market V1, which Zest has retired.
+- **Zest (V1):** the strategy supplies into Stacks Market V1, which Zest has retired.
   The V1 sBTC supply rate is close to zero. Withdrawals need a fresh signed
   price update; the app reuses one posted on-chain, so they work only part of
   the time.
 - **Hermetica:** a preview contract whose fixed rate is not funded. Closed.
 
-Next: a route into Zest's V2 sBTC vault, then StackingDAO's stBTC when it
-accepts deposits. Deposits reopen only after a new route has completed a real
-deposit and withdrawal on mainnet.
+Next: StackingDAO's stBTC, when it accepts deposits.
 
 The contracts are unaudited and controlled by a single owner key; a public
 launch is gated on an independent audit and a multisig owner (see
@@ -85,7 +92,7 @@ What BitYield handles for the user:
 - Gas fees: fee abstraction so **no STX** is required from the user (live)
 - sBTC on-ramp: links out to the official sBTC bridge to convert BTC → sBTC (live)
 - Position tracking: yield shown in BTC terms the user understands (live)
-- Protocol routing: paused while the routes are replaced (see [Status](#status))
+- Protocol routing: one route open, into Zest's V2 sBTC vault (see [Status](#status))
 
 ---
 
@@ -122,7 +129,8 @@ High-level flow:
         |-- Leather Wallet SDK -- links to sBTC bridge (BTC → sBTC)
         |
         |-- YieldRouter (Clarity smart contract)
-        |       |-- Zest Protocol    lending yield (paused)
+        |       |-- Zest V2 vault    lending yield (live)
+        |       |-- Zest V1          paused
         |       |-- Dual Stacking    ended
         |       |-- Hermetica        preview, closed
         |
@@ -191,7 +199,7 @@ Frontend pages:
 | Leather Wallet (leather.io)                 | Wallet + sBTC bridge link     | **Live** (SDK)         |
 | Hiro Systems (hiro.so)                      | Stacks.js, API, Clarinet      | **Live** (infra)       |
 | sBTC (stacks.co/sbtc)                       | 1:1 Bitcoin-backed deposit asset | **Live** (mainnet token) |
-| Zest Protocol (zestprotocol.com)            | Lending yield                 | **Paused** (V1 route; V2 planned) |
+| Zest Protocol (zestprotocol.com)            | Lending yield                 | **Live** (V2 vault; V1 route paused) |
 | Dual Stacking (stacks.co)                   | sBTC rewards                  | **Ended** |
 | StackingDAO (stackingdao.com)               | Bitcoin Staking yield         | Planned |
 | Hermetica (hermetica.fi)                    | Structured BTC yield          | Roadmap |
@@ -327,6 +335,7 @@ the deployment the live app (bityield.click) actually points at today:
 | Contract | Role |
 |----------|------|
 | `yield-router` | Non-custodial routing + accounting layer |
+| `zest-v2-strategy` | Supplies sBTC into Zest's V2 vault (**open**); has no owner functions |
 | `zest-strategy-live-v4` | Supplies sBTC into Zest's V1 market (**paused**) |
 | `dual-stacking-strategy-live` | Enrolled in an inactive rewards contract (**ended**) |
 | `hermetica-strategy-live` | Preview strategy (unfunded fixed APY; does not route to Hermetica) |
@@ -403,6 +412,8 @@ If left unset, `NEXT_PUBLIC_ZEST_STRATEGY_ADDRESS` /
 each fall back to the router's deployer prefix plus the old **preview** name
 (e.g. `<deployer>.zest-strategy`) — which does not exist under the v0.2
 deployer, so the live routes above must be set explicitly (`app/lib/stacks/network.ts`).
+`NEXT_PUBLIC_ZEST_V2_STRATEGY_ADDRESS` can stay unset: its fallback is the
+deployed `zest-v2-strategy`.
 
 ---
 
@@ -425,9 +436,9 @@ deployer, so the live routes above must be set explicitly (`app/lib/stacks/netwo
 - [ ] Move contract ownership to a multisig / cold wallet
 
 **v0.3: replace the routes**
-- [ ] Zest V2 sBTC vault strategy
+- [x] Zest V2 sBTC vault strategy
 - [ ] StackingDAO stBTC strategy
-- [ ] Reopen deposits after a real mainnet round trip
+- [x] Reopen deposits after a real mainnet round trip
 
 **Later**
 - [ ] Live Hermetica routing (currently a fixed-rate preview strategy)
@@ -476,4 +487,4 @@ MIT
 ---
 
 *Built on Stacks — Bitcoin's leading L2*
-*Deployed on Bitcoin mainnet (controlled demo), deposits paused*
+*Deployed on Bitcoin mainnet (controlled demo)*

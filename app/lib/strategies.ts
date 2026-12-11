@@ -25,9 +25,9 @@ export const STATUS_LABEL: Record<RouteStatus, string> = {
   preview: 'Preview',
 };
 
-// The Zest V2 route stays hidden until its contract is deployed, registered and
-// has completed a real deposit and withdrawal. Set the variable to try it locally.
-export const ZEST_V2_OPEN = process.env.NEXT_PUBLIC_ZEST_V2_OPEN === 'true';
+// Shows the Zest V2 route and accepts deposits into it. Opened after its first
+// real deposit and withdrawal on mainnet (11 December 2026).
+export const ZEST_V2_OPEN: boolean = true;
 
 const ZEST_V2: StrategyOption = {
   id: 'zest-v2',

@@ -62,6 +62,8 @@ export interface Position {
   yieldIsLive: boolean;
   /** True when the protocol's value could not be read, so the earnings are not known. */
   earningsUnknown?: boolean;
+  /** How far below the deposit a position is worth, from vault rounding or a loss. */
+  shortfallSats?: bigint;
   /**
    * The rate to actually display, as a percent. For Zest/Dual Stacking this
    * is the current live rate, not `apyBps / 100` — the router stores
@@ -156,6 +158,11 @@ async function fetchLiveStrategyTotals(name: StrategyName, owner: string): Promi
   }
 }
 
+/** What withdrawing a position would pay now. */
+export function positionValueSats(p: Position): bigint {
+  return p.amountSats + p.accruedYieldSats - (p.shortfallSats ?? 0n);
+}
+
 /**
  * Reads every open position for `address`. Returns an empty list if the
  * contract isn't configured, and throws if the chain cannot be read: a failed
@@ -206,11 +213,11 @@ export async function getPositions(address: string): Promise<Position[]> {
       const accruedYieldSats = earningsUnknown ? 0n : p.accruedYieldSats;
       return { ...p, accruedYieldSats, earningsUnknown, yieldIsLive: false, displayApyPercent };
     }
-    const live =
-      totals.totalValueSats > totals.totalPrincipalSats
-        ? (p.amountSats * (totals.totalValueSats - totals.totalPrincipalSats)) / totals.totalPrincipalSats
-        : 0n;
-    return { ...p, accruedYieldSats: live, yieldIsLive: true, displayApyPercent };
+    const worth = (p.amountSats * totals.totalValueSats) / totals.totalPrincipalSats;
+    const live = worth > p.amountSats ? worth - p.amountSats : 0n;
+    // Zest V2 pays out its share of the vault, which can be under the deposit.
+    const shortfallSats = p.strategy === 'zest-v2' && worth < p.amountSats ? p.amountSats - worth : 0n;
+    return { ...p, accruedYieldSats: live, shortfallSats, yieldIsLive: true, displayApyPercent };
   });
 }
 

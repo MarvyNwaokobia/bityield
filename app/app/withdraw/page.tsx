@@ -4,7 +4,7 @@ import { Suspense, useCallback, useEffect, useState } from 'react';
 import { useSearchParams, useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useWallet } from '@/lib/stacks/wallet';
-import { getPositions, type Position } from '@/lib/stacks/contract';
+import { getPositions, positionValueSats, type Position } from '@/lib/stacks/contract';
 import { submitWithdrawTx, type TxPhase } from '@/lib/stacks/tx';
 import { trackEvent } from '@/lib/track';
 import { type StrategyName, explorerTxUrl } from '@/lib/stacks/network';
@@ -89,7 +89,7 @@ function WithdrawPageInner() {
         },
       });
       if (outcome.status === 'success') {
-        setWithdrawnTotalSats(selected.amountSats + selected.accruedYieldSats);
+        setWithdrawnTotalSats(positionValueSats(selected));
         await refreshPositions();
         setStep('success');
         trackEvent('withdraw_completed', { ...eventBase, txid: outcome.txid });
@@ -115,7 +115,7 @@ function WithdrawPageInner() {
     }
   };
 
-  const totalSats = selected ? selected.amountSats + selected.accruedYieldSats : 0n;
+  const totalSats = selected ? positionValueSats(selected) : 0n;
   const apy = selected ? selected.displayApyPercent : 0;
   const route = selected ? getRoute(selected.strategy) : undefined;
 
@@ -200,7 +200,7 @@ function WithdrawPageInner() {
                       {p.earningsUnknown ? 'earnings unavailable' : `+${formatBtc(p.accruedYieldSats)} earned`}
                     </p>
                   </div>
-                  <p className="font-mono text-sm tabular-nums">{formatBtc(p.amountSats + p.accruedYieldSats)}</p>
+                  <p className="font-mono text-sm tabular-nums">{formatBtc(positionValueSats(p))}</p>
                   <ChevronRightIcon className="h-4 w-4 text-zinc-600" />
                 </button>
               ))}
@@ -241,6 +241,11 @@ function WithdrawPageInner() {
                   <span className="font-mono text-emerald-400">+{formatBtc(selected.accruedYieldSats)} BTC</span>
                 )}
               </SummaryRow>
+              {!!selected.shortfallSats && (
+                <SummaryRow label="Below your deposit">
+                  <span className="font-mono">-{formatBtc(selected.shortfallSats)} BTC</span>
+                </SummaryRow>
+              )}
               <SummaryRow label="Rate">{route?.positionNote ?? `${formatApyPercent(apy)} APY`}</SummaryRow>
             </div>
 

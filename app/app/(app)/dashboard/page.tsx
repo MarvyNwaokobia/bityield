@@ -6,6 +6,7 @@ import { useWallet } from '@/lib/stacks/wallet';
 import { formatApyPercent, formatBtc, satsToBtc } from '@/lib/stacks/format';
 import { fadeSlideUp, staggerContainer } from '@/lib/motion';
 import { useAppData } from '@/lib/app-data';
+import { positionValueSats } from '@/lib/stacks/contract';
 import { DEPOSITS_OPEN, STATUS_LABEL, getRoute } from '@/lib/strategies';
 import { AnimatedNumber } from '../../components/AnimatedNumber';
 import { PrimaryButton } from '../../components/Button';
@@ -203,7 +204,7 @@ export default function HomePage() {
                   </p>
                 </div>
                 <div className="flex items-center gap-1.5">
-                  <p className="font-mono text-sm tabular-nums">{formatBtc(p.amountSats + p.accruedYieldSats)}</p>
+                  <p className="font-mono text-sm tabular-nums">{formatBtc(positionValueSats(p))}</p>
                   <ChevronRightIcon className="h-4 w-4 text-zinc-600" />
                 </div>
               </Link>

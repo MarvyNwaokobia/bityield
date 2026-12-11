@@ -3,7 +3,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useWallet } from '@/lib/stacks/wallet';
 import { getSbtcBalanceSats } from '@/lib/stacks/balances';
-import { getOpenRouteRates, getPositions, type Position } from '@/lib/stacks/contract';
+import { getOpenRouteRates, getPositions, positionValueSats, type Position } from '@/lib/stacks/contract';
 import { STRATEGY_OPTIONS } from '@/lib/strategies';
 import { fetchUserActivity, type RouterTx } from '@/lib/stacks/analytics';
 import type { StrategyName } from '@/lib/stacks/network';
@@ -115,7 +115,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     const positions = address ? positionsRaw : null;
     const activity = address ? activityRaw : null;
     const balanceSats = address ? balanceRaw : null;
-    const earningSats = (positions ?? []).reduce((s, p) => s + p.amountSats + p.accruedYieldSats, 0n);
+    const earningSats = (positions ?? []).reduce((s, p) => s + positionValueSats(p), 0n);
     const accruedYieldSats = (positions ?? []).reduce((s, p) => s + p.accruedYieldSats, 0n);
     const openRates = STRATEGY_OPTIONS.filter((o) => o.status === 'live')
       .map((o) => liveApy[o.id])
