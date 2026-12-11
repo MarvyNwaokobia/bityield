@@ -4,7 +4,8 @@
   "private": true,
   "scripts": {
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "test:zest-v2": "node scripts/test-zest-v2.mjs"
   },
   "devDependencies": {
     "@scure/bip32": "^1.7.0",
