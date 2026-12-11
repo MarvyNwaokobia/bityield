@@ -159,10 +159,11 @@ function ProofMetric({ value, label }: { value: string; label: string }) {
 function LiveProof() {
   const [stats, setStats] = useState<RouterStats | null>(null);
   useEffect(() => {
-    fetchRouterStats(50).then(setStats).catch(() => {});
+    fetchRouterStats().then(setStats).catch(() => {});
   }, []);
   const volume = stats ? Number(satsToBtc(BigInt(stats.depositVolumeSats)).toFixed(8)).toString() : '-';
-  const sponsoredPct = stats && stats.txs.length > 0 ? Math.round((stats.sponsoredCount / stats.txs.length) * 100) : 100;
+  const sponsoredPct =
+    stats && stats.txs.length > 0 ? `${Math.round((stats.sponsoredCount / stats.txs.length) * 100)}%` : '-';
 
   return (
     <RevealOnScroll className="glass card-sheen rounded-3xl p-8 md:p-10">
@@ -181,7 +182,7 @@ function LiveProof() {
         <ProofMetric value={stats ? String(stats.totalDeposits) : '-'} label="Deposits" />
         <ProofMetric value={stats ? String(stats.totalWithdrawals) : '-'} label="Withdrawals" />
         <ProofMetric value={volume} label="BTC deposited" />
-        <ProofMetric value={`${sponsoredPct}%`} label="Gas sponsored" />
+        <ProofMetric value={sponsoredPct} label="Gas sponsored" />
       </div>
     </RevealOnScroll>
   );

@@ -66,6 +66,12 @@ export function toContractId(ref: ContractRef): ContractIdString {
 export const YIELD_ROUTER = parseContractId(YIELD_ROUTER_ADDRESS);
 export const SBTC_TOKEN = parseContractId(SBTC_CONTRACT_ADDRESS);
 
+// `<contract id>::<asset name>`, as the balance API names it. The testnet mock
+// token declares a different asset name from real sBTC.
+export const SBTC_ASSET_ID = SBTC_TOKEN
+  ? `${toContractId(SBTC_TOKEN)}::${SBTC_TOKEN.name === "mock-sbtc-token" ? "mock-sbtc" : "sbtc-token"}`
+  : "";
+
 export const MOCK_YIELD_STRATEGY = parseContractId(MOCK_YIELD_STRATEGY_ADDRESS);
 export const ZEST_STRATEGY = parseContractId(ZEST_STRATEGY_ADDRESS);
 export const HERMETICA_STRATEGY = parseContractId(HERMETICA_STRATEGY_ADDRESS);

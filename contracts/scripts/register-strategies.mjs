@@ -54,10 +54,10 @@ let nonce; // fetched lazily and incremented locally so calls don't collide
 
 async function getStartNonce() {
   const res = await fetch(
-    `${network.client.baseUrl}/extended/v1/address/${routerAddress}/nonces`
+    `${network.client.baseUrl}/extended/v3/principals/${routerAddress}/nonces`
   );
   const data = await res.json();
-  return BigInt(data.possible_next_nonce);
+  return BigInt(data.next_nonce);
 }
 
 async function send(functionName, functionArgs) {

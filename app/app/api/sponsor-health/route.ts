@@ -19,15 +19,15 @@ export async function GET() {
       NETWORK_NAME === 'mainnet' ? 'mainnet' : 'testnet'
     );
 
-    // Query Hiro Extended API for address balances
-    const url = `${HIRO_API_URL}/extended/v1/address/${address}/balances`;
+    // Query the Hiro API for the STX balance
+    const url = `${HIRO_API_URL}/extended/v3/principals/${address}/balances/stx`;
     const res = await hiroFetch(url, { cache: 'no-store' });
     if (!res.ok) {
       throw new Error(`Failed to query balances from Hiro API. Status: ${res.status}`);
     }
 
     const data = await res.json();
-    const stxBalanceMicro = BigInt(data.stx.balance || '0');
+    const stxBalanceMicro = BigInt(data.balance);
     const stxBalance = Number(stxBalanceMicro) / 1_000_000;
 
     // Classify status

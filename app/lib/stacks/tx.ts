@@ -86,13 +86,16 @@ async function pollTxStatus(txid: string, timeoutMs: number, onSeen?: () => void
       // Poll the canonical (anchored) status so we only report success once the
       // transaction is genuinely confirmed — i.e. the app's "done" matches what
       // the explorer shows, and we never claim "earning" before it's final.
-      const res = await fetch(`${HIRO_API_URL}/extended/v1/tx/${txid}`);
+      // v3 redirects a txid without 0x, and broadcast returns it bare.
+      const res = await fetch(`${HIRO_API_URL}/extended/v3/transactions/0x${txid.replace(/^0x/, '')}`, {
+        cache: 'no-store',
+      });
       if (res.ok) {
         markSeen();
-        const data: { tx_status?: string } = await res.json();
-        if (data.tx_status === 'success') return { status: 'success', txid };
-        if (data.tx_status && data.tx_status.startsWith('abort_')) {
-          return { status: 'failed', reason: data.tx_status };
+        const data: { status?: string } = await res.json();
+        if (data.status === 'success') return { status: 'success', txid };
+        if (data.status && (data.status.startsWith('abort_') || data.status === 'problematic_skipped')) {
+          return { status: 'failed', reason: data.status };
         }
       }
     } catch {

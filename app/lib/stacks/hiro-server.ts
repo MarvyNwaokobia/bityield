@@ -3,7 +3,7 @@
 //
 // Hiro's free API key is sent as `x-api-key`. Hiro says keys must stay out of
 // browser code (they can be scraped from dev tools), so the key is only attached
-// on server routes: sponsor-tx (broadcast) and sponsor-health (balance check).
+// on server routes (broadcast, balance checks and cached public reads).
 // Browser reads keep using Hiro anonymously, where each visitor's own IP gets
 // its own rate limit instead of everyone sharing one key's limit.
 //
