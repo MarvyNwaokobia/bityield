@@ -36,7 +36,7 @@ export const STRATEGY_OPTIONS: StrategyOption[] = [
     desc: 'Paused. This route supplies sBTC into Zest’s Stacks Market V1, which Zest has retired. It earns close to nothing.',
     riskNote: 'This route supplies sBTC into Zest’s Stacks Market V1, now retired by Zest. It is not accepting new deposits through BitYield, and the contracts are not independently audited.',
     positionNote: 'Earning close to nothing',
-    withdrawWarning: 'Zest withdrawals are failing right now because the price update this route needs is unavailable. Your sBTC stays in the position while we fix it.',
+    withdrawWarning: 'A Zest withdrawal needs a fresh price update, and one is only available part of the time. If this fails, nothing has moved. Try again later.',
   },
   {
     id: 'dual-stacking',

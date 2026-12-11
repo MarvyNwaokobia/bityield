@@ -9,7 +9,7 @@ export function PausedNotice({ className = '' }: { className?: string }) {
       <p className="text-sm font-semibold text-amber-400">Deposits are paused</p>
       <p className="mt-1 text-sm leading-relaxed text-zinc-400">
         Neither yield route is earning right now: Dual Stacking has ended and the Zest market we used is retired. Dual
-        Stacking positions can be withdrawn. Zest withdrawals are temporarily unavailable.{' '}
+        Stacking positions can be withdrawn. Zest withdrawals only work part of the time.{' '}
         <Link href="/docs#yield-routes" className="whitespace-nowrap text-bitcoin hover:underline">
           Details →
         </Link>

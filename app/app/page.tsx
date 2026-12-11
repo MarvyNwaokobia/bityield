@@ -92,7 +92,7 @@ const FAQ: { q: string; a: ReactNode }[] = [
       </>
     ),
   },
-  { q: 'Can I withdraw at any time?', a: 'Positions are open-ended, with no lock-up set by BitYield. Right now Dual Stacking positions can be withdrawn from your dashboard, but Zest withdrawals are temporarily failing because the price update that route needs is unavailable. We are working on it.' },
+  { q: 'Can I withdraw at any time?', a: 'Positions are open-ended, with no lock-up set by BitYield. Dual Stacking positions can be withdrawn from your dashboard. A Zest withdrawal needs a fresh price update that is only available part of the time, so it may take a few tries. A failed try moves nothing.' },
   { q: 'What is sBTC, and how do I get it?', a: 'sBTC is Bitcoin on Stacks: 1:1 Bitcoin-backed, so 1 sBTC always equals 1 BTC. You get it by sending BTC through the official sBTC bridge (sbtc.stacks.co), and BitYield links you straight there from the deposit screen.' },
   { q: 'Which wallets are supported?', a: 'We recommend Leather or Xverse. They are the two most widely used Bitcoin wallets built for Stacks, both are free, and either one takes a couple of minutes to set up. Connect in one tap; there is no separate BitYield account to create. If you already use a different Stacks wallet it will most likely work too, but Leather and Xverse are the ones we actively test and support.' },
   { q: 'Is BitYield safe to use?', a: 'BitYield is non-custodial by design: your funds live in open, on-chain smart contracts that only you can withdraw from, never on our servers. Every contract is public and verifiable on the explorer (see the Proof page), and we have deliberately kept them simple and transparent. A third-party security audit is on our roadmap as we scale.' },

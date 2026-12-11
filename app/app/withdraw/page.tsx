@@ -99,10 +99,7 @@ function WithdrawPageInner() {
       }
     } catch (err) {
       trackEvent('withdraw_failed', { ...eventBase, reason: 'error', txid: lastTxid });
-      setErrorMessage(
-        getRoute(selected.strategy)?.withdrawWarning ??
-          (err instanceof Error ? err.message : 'Something went wrong. Please try again.')
-      );
+      setErrorMessage(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
       setStep('error');
     }
   };

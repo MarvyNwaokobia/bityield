@@ -22,8 +22,9 @@
   received rewards. Earlier versions of this README described the route as live
   with its first reward pending. That was wrong. Open positions can be withdrawn.
 - **Zest:** the strategy supplies into Stacks Market V1, which Zest has retired.
-  The V1 sBTC supply rate is close to zero, and withdrawals are temporarily
-  failing because the price update V1 needs is unavailable to us.
+  The V1 sBTC supply rate is close to zero. Withdrawals need a fresh signed
+  price update; the app reuses one posted on-chain, so they work only part of
+  the time.
 - **Hermetica:** a preview contract whose fixed rate is not funded. Closed.
 
 Next: a route into Zest's V2 sBTC vault, then StackingDAO's stBTC when it

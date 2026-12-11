@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { findPublicPriceUpdate } from '@/lib/stacks/public-price';
 
 // Zest's sBTC oracle (stx-btc-oracle-v1-7) verifies a signed Pyth *Lazer* update,
 // not the old Hermes/Wormhole one. A Zest withdraw must carry a fresh update in
@@ -19,47 +20,44 @@ const FEED_IDS = (process.env.PYTH_LAZER_FEED_IDS ?? '1')
 // Format must be "evm": it matches pyth-lazer-decoder-v1's envelope
 // (magic 0x2a22999a, big-endian length, big-endian payload). "leEcdsa" is
 // little-endian and fails to decode.
-export async function GET() {
-  if (!PYTH_API_KEY) {
-    return NextResponse.json({ error: 'PYTH_API_KEY is not configured.' }, { status: 502 });
-  }
+async function fetchFromPyth(): Promise<string | null> {
+  if (!PYTH_API_KEY) return null;
 
+  const res = await fetch(`${LAZER_BASE}/v1/latest_price`, {
+    method: 'POST',
+    cache: 'no-store',
+    headers: {
+      'Content-Type': 'application/json',
+      Authorization: `Bearer ${PYTH_API_KEY}`,
+    },
+    body: JSON.stringify({
+      priceFeedIds: FEED_IDS,
+      properties: ['price', 'exponent', 'confidence', 'publisherCount', 'feedUpdateTimestamp'],
+      formats: ['evm'],
+      channel: 'fixed_rate@200ms',
+      jsonBinaryEncoding: 'hex',
+    }),
+  });
+  if (!res.ok) {
+    console.warn(`Pyth Lazer returned ${res.status}; trying a public on-chain update.`);
+    return null;
+  }
+  const data: { evm?: { data?: string } } = await res.json();
+  return data.evm?.data ?? null;
+}
+
+export async function GET() {
   try {
-    const res = await fetch(`${LAZER_BASE}/v1/latest_price`, {
-      method: 'POST',
-      cache: 'no-store',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: `Bearer ${PYTH_API_KEY}`,
-      },
-      body: JSON.stringify({
-        priceFeedIds: FEED_IDS,
-        properties: [
-          'price',
-          'exponent',
-          'confidence',
-          'publisherCount',
-          'feedUpdateTimestamp',
-        ],
-        formats: ['evm'],
-        channel: 'fixed_rate@200ms',
-        jsonBinaryEncoding: 'hex',
-      }),
-    });
-    if (!res.ok) {
+    const hex = (await fetchFromPyth().catch(() => null)) ?? (await findPublicPriceUpdate());
+    if (!hex) {
       return NextResponse.json(
-        { error: `Pyth Lazer returned ${res.status}.` },
+        { error: 'No fresh price is available right now, so nothing was sent. Try again later.' },
         { status: 502 }
       );
     }
-    const data: { evm?: { data?: string } } = await res.json();
-    const hex = data.evm?.data;
-    if (!hex) {
-      return NextResponse.json({ error: 'Pyth Lazer returned no update data.' }, { status: 502 });
-    }
     return NextResponse.json({ hex });
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'Failed to fetch Pyth price update.';
+    const message = err instanceof Error ? err.message : 'Failed to fetch a price update.';
     return NextResponse.json({ error: message }, { status: 502 });
   }
 }

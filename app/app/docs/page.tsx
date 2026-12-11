@@ -214,8 +214,8 @@ export default function DocsPage() {
                 <Step n={5} title="Withdraw">
                   <p>
                     Withdraw from the Dashboard. Your principal plus any accrued yield returns to your
-                    Stacks wallet as sBTC in a single sponsored transaction. Zest withdrawals are
-                    temporarily failing; see Yield routes below.
+                    Stacks wallet as sBTC in a single sponsored transaction. Zest withdrawals only
+                    work part of the time; see Yield routes below.
                   </p>
                 </Step>
               </div>
@@ -237,9 +237,9 @@ export default function DocsPage() {
                     market in favour of V2, and the V1 sBTC supply rate is now close to zero.
                   </p>
                   <p className="text-sm mt-2">
-                    Withdrawals from this route are temporarily failing, because the price update V1
-                    needs in each withdrawal is unavailable to us. Positions stay recorded to your
-                    address while we fix it. A route into Zest&apos;s V2 market is planned.
+                    Each withdrawal needs a signed price update less than a few minutes old. We reuse
+                    one that Zest users have posted on-chain, so a withdrawal only works part of the
+                    time. A failed try moves nothing. A route into Zest&apos;s V2 market is planned.
                   </p>
                   <a
                     href="https://docs.zestprotocol.com/stacks/market/migration"
