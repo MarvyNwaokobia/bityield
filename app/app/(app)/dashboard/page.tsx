@@ -10,7 +10,7 @@ import { DEPOSITS_OPEN, STATUS_LABEL, getRoute } from '@/lib/strategies';
 import { AnimatedNumber } from '../../components/AnimatedNumber';
 import { PrimaryButton } from '../../components/Button';
 import { ArrowDownIcon, ArrowUpIcon, ChevronRightIcon, EarnIcon, RefreshIcon } from '../../components/app/Icons';
-import { Card, Chip, SectionHeader, Skeleton, StrategyAvatar, TxRow, strategyLabel } from '../../components/app/ui';
+import { LoadError, Card, Chip, SectionHeader, Skeleton, StrategyAvatar, TxRow, strategyLabel } from '../../components/app/ui';
 
 function ActionButton({ href, label, children, primary }: { href: string; label: string; children: React.ReactNode; primary?: boolean }) {
   return (
@@ -69,6 +69,12 @@ export default function HomePage() {
             <Skeleton className="h-12 w-56" />
             <Skeleton className="h-5 w-32" />
           </div>
+        ) : d.positionsError || d.balanceError ? (
+          // A total missing one side would read as lost money.
+          <>
+            <p className="mt-1 font-display text-5xl font-bold tracking-tight text-zinc-600">-</p>
+            <p className="mt-3 text-sm text-amber-400">Total unavailable right now</p>
+          </>
         ) : (
           <>
             <p className="mt-1 font-display text-5xl font-bold tabular-nums tracking-tight">
@@ -124,7 +130,12 @@ export default function HomePage() {
         </Card>
         <Card className="p-4 xl:bg-surface-2">
           <p className="text-xs text-zinc-500">{DEPOSITS_OPEN ? 'Earning' : 'In positions'}</p>
-          {d.positions === null ? (
+          {d.positionsError ? (
+            <button onClick={d.retryPositions} className="mt-1 inline-flex cursor-pointer items-center gap-1.5 text-sm text-amber-400 hover:underline">
+              <RefreshIcon className="h-3.5 w-3.5" />
+              Retry
+            </button>
+          ) : d.positions === null ? (
             <Skeleton className="mt-2 h-6 w-24" />
           ) : (
             <p className="mt-1 font-mono text-base tabular-nums">{formatBtc(d.earningSats)}</p>
@@ -136,6 +147,12 @@ export default function HomePage() {
 
       <div className="space-y-8">
       {/* Positions */}
+      {d.positionsError && (
+        <motion.section variants={fadeSlideUp}>
+          <LoadError what="positions" onRetry={d.retryPositions} />
+        </motion.section>
+      )}
+
       {DEPOSITS_OPEN && d.positions && d.positions.length === 0 && (
         <motion.section variants={fadeSlideUp}>
           <Card className="p-6 text-center">
@@ -170,7 +187,7 @@ export default function HomePage() {
                     <p className="truncate text-sm font-medium">{strategyLabel(p.strategy)}</p>
                     {getRoute(p.strategy)?.status !== 'live' ? (
                       <Chip tone="gray">{STATUS_LABEL[getRoute(p.strategy)?.status ?? 'preview']}</Chip>
-                    ) : p.yieldIsLive ? (
+                    ) : p.earningsUnknown ? null : p.yieldIsLive ? (
                       <Chip tone="green" title="Earned amount read directly from the protocol's on-chain balance, not estimated.">
                         Live
                       </Chip>
@@ -181,8 +198,8 @@ export default function HomePage() {
                     )}
                   </div>
                   <p className="mt-0.5 text-xs text-zinc-500">
-                    {getRoute(p.strategy)?.positionNote ?? `${formatApyPercent(p.displayApyPercent)} APY`} · +
-                    {formatBtc(p.accruedYieldSats)} earned
+                    {getRoute(p.strategy)?.positionNote ?? `${formatApyPercent(p.displayApyPercent)} APY`} ·{' '}
+                    {p.earningsUnknown ? 'earnings unavailable' : `+${formatBtc(p.accruedYieldSats)} earned`}
                   </p>
                 </div>
                 <div className="flex items-center gap-1.5">

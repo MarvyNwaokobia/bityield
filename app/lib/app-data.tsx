@@ -23,6 +23,10 @@ interface AppData {
   loading: boolean;
   retryBalance: () => Promise<void>;
   refresh: () => Promise<void>;
+  positionsError: boolean;
+  activityError: boolean;
+  retryPositions: () => Promise<void>;
+  retryActivity: () => Promise<void>;
 }
 
 const AppDataContext = createContext<AppData | null>(null);
@@ -38,6 +42,8 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   const [balanceRetrying, setBalanceRetrying] = useState(false);
   const [positionsRaw, setPositions] = useState<Position[] | null>(null);
   const [activityRaw, setActivity] = useState<RouterTx[] | null>(null);
+  const [positionsError, setPositionsError] = useState(false);
+  const [activityError, setActivityError] = useState(false);
   const [liveApy, setLiveApy] = useState<Partial<Record<StrategyName, number>>>({});
 
   // Retries only the balance read. A full refresh fans out into a dozen-plus
@@ -56,23 +62,42 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     }
   }, [address, balanceRetrying]);
 
+  // A failed read must never look like an empty account, so each keeps its own
+  // error flag. Retrying one does not re-fire the others.
+  const loadPositions = useCallback(async () => {
+    if (!address) return;
+    setPositionsError(false);
+    try {
+      setPositions(await getPositions(address));
+    } catch {
+      setPositions(null);
+      setPositionsError(true);
+    }
+  }, [address]);
+
+  const loadActivity = useCallback(async () => {
+    if (!address) return;
+    setActivityError(false);
+    try {
+      setActivity(await fetchUserActivity(address));
+    } catch {
+      setActivity(null);
+      setActivityError(true);
+    }
+  }, [address]);
+
   const refresh = useCallback(async () => {
     if (!address) return;
     setBalanceError(false);
     // Positions and history must render even if the balance read fails.
-    const [openPositions, userTxs] = await Promise.all([
-      getPositions(address),
-      fetchUserActivity(address).catch(() => [] as RouterTx[]),
-    ]);
-    setPositions(openPositions);
-    setActivity(userTxs);
+    await Promise.all([loadPositions(), loadActivity()]);
     try {
       setBalanceSats(await getSbtcBalanceSats(address));
     } catch {
       setBalanceSats(null);
       setBalanceError(true);
     }
-  }, [address]);
+  }, [address, loadPositions, loadActivity]);
 
   useEffect(() => {
     if (!address) return;
@@ -102,16 +127,20 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       balanceRetrying,
       positions,
       activity,
+      positionsError: !!address && positionsError,
+      activityError: !!address && activityError,
       bestApy,
       liveApy,
       earningSats,
       accruedYieldSats,
       totalSats: (balanceSats ?? 0n) + earningSats,
-      loading: !!address && ((balanceSats === null && !balanceError) || positions === null),
+      loading: !!address && ((balanceSats === null && !balanceError) || (positions === null && !positionsError)),
       retryBalance,
+      retryPositions: loadPositions,
+      retryActivity: loadActivity,
       refresh,
     };
-  }, [address, balanceRaw, balanceError, balanceRetrying, positionsRaw, activityRaw, liveApy, retryBalance, refresh]);
+  }, [address, balanceRaw, balanceError, balanceRetrying, positionsRaw, activityRaw, positionsError, activityError, liveApy, retryBalance, loadPositions, loadActivity, refresh]);
 
   return <AppDataContext.Provider value={value}>{children}</AppDataContext.Provider>;
 }

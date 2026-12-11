@@ -15,6 +15,21 @@ export function strategyLabel(name: string | null): string {
   return 'Mock Yield';
 }
 
+/** Shown where data could not be read, so a failure never looks like an empty account. */
+export function LoadError({ what, onRetry, className = '' }: { what: string; onRetry: () => void; className?: string }) {
+  return (
+    <div role="alert" className={`rounded-2xl border border-amber-500/25 bg-amber-500/5 p-6 text-center ${className}`}>
+      <p className="text-sm font-semibold text-amber-400">We couldn&apos;t load your {what}</p>
+      <p className="mx-auto mt-1 max-w-xs text-sm leading-relaxed text-zinc-400">
+        This is a problem reading the chain. Nothing in your account has changed.
+      </p>
+      <button type="button" onClick={onRetry} className="mt-3 cursor-pointer text-sm font-semibold text-bitcoin hover:underline">
+        Try again
+      </button>
+    </div>
+  );
+}
+
 export function formatWhen(iso: string | null): string {
   if (!iso) return '-';
   return new Date(iso).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' });

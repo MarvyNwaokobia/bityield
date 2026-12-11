@@ -16,7 +16,7 @@ import { ErrorCard, PendingCard, SuccessCard } from '../components/TransactionSt
 import { AnimatedNumber } from '../components/AnimatedNumber';
 import { PrimaryButton, PrimaryLinkButton } from '../components/Button';
 import { FlowShell } from '../components/app/FlowShell';
-import { Chip, Skeleton, StrategyAvatar, SummaryRow, strategyLabel } from '../components/app/ui';
+import { Chip, LoadError, Skeleton, StrategyAvatar, SummaryRow, strategyLabel } from '../components/app/ui';
 import { ChevronRightIcon } from '../components/app/Icons';
 
 type Step = 'select' | 'confirm' | 'pending' | 'success' | 'error';
@@ -29,6 +29,7 @@ function WithdrawPageInner() {
 
   const [step, setStep] = useState<Step>('select');
   const [positions, setPositions] = useState<Position[] | null>(null);
+  const [loadFailed, setLoadFailed] = useState(false);
   const [selected, setSelected] = useState<Position | null>(null);
   const [phase, setPhase] = useState<TxPhase>('signing');
   const [txid, setTxid] = useState<string | null>(null);
@@ -37,7 +38,17 @@ function WithdrawPageInner() {
 
   const refreshPositions = useCallback(async () => {
     if (!address) return;
-    const fetched = await getPositions(address);
+    setLoadFailed(false);
+    let fetched: Position[];
+    try {
+      fetched = await getPositions(address);
+    } catch {
+      // Handled here so a failed refresh after a confirmed withdrawal is never
+      // reported as a failed withdrawal.
+      setPositions(null);
+      setLoadFailed(true);
+      return;
+    }
     setPositions(fetched);
 
     if (preselectId) {
@@ -140,7 +151,13 @@ function WithdrawPageInner() {
           </motion.div>
         )}
 
-        {isConnected && step === 'select' && positions === null && (
+        {isConnected && step === 'select' && loadFailed && (
+          <motion.div key="load-error" initial="initial" animate="animate" exit="exit" variants={fadeSlideUp} className="my-auto">
+            <LoadError what="positions" onRetry={refreshPositions} />
+          </motion.div>
+        )}
+
+        {isConnected && step === 'select' && positions === null && !loadFailed && (
           <motion.div key="loading" initial="initial" animate="animate" exit="exit" variants={fadeSlideUp} className="space-y-3 pt-4">
             <Skeleton className="h-20 w-full" />
             <Skeleton className="h-20 w-full" />
@@ -179,8 +196,8 @@ function WithdrawPageInner() {
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">{strategyLabel(p.strategy)}</p>
                     <p className="mt-0.5 text-xs text-zinc-500">
-                      {getRoute(p.strategy)?.positionNote ?? `${formatApyPercent(p.displayApyPercent)} APY`} · +
-                      {formatBtc(p.accruedYieldSats)} earned
+                      {getRoute(p.strategy)?.positionNote ?? `${formatApyPercent(p.displayApyPercent)} APY`} ·{' '}
+                      {p.earningsUnknown ? 'earnings unavailable' : `+${formatBtc(p.accruedYieldSats)} earned`}
                     </p>
                   </div>
                   <p className="font-mono text-sm tabular-nums">{formatBtc(p.amountSats + p.accruedYieldSats)}</p>
@@ -194,7 +211,7 @@ function WithdrawPageInner() {
         {step === 'confirm' && selected && (
           <motion.div key="confirm" initial="initial" animate="animate" exit="exit" variants={fadeSlideUp} className="space-y-5">
             <div className="pt-2 text-center">
-              <p className="text-sm text-zinc-500">You receive</p>
+              <p className="text-sm text-zinc-500">{selected.earningsUnknown ? 'You withdraw' : 'You receive'}</p>
               <p className="mt-1 font-display text-4xl font-bold tabular-nums tracking-tight">
                 <AnimatedNumber value={satsToBtc(totalSats)} formatter={(n) => n.toFixed(8)} />
                 <span className="ml-2 text-lg font-semibold text-zinc-500">BTC</span>
@@ -207,7 +224,7 @@ function WithdrawPageInner() {
                   {strategyLabel(selected.strategy)}
                   {route && route.status !== 'live' ? (
                     <Chip tone="gray">{STATUS_LABEL[route.status]}</Chip>
-                  ) : selected.yieldIsLive ? (
+                  ) : selected.earningsUnknown ? null : selected.yieldIsLive ? (
                     <Chip tone="green">Live</Chip>
                   ) : (
                     <Chip tone="gray">Estimated</Chip>
@@ -218,7 +235,11 @@ function WithdrawPageInner() {
                 <span className="font-mono">{formatBtc(selected.amountSats)} BTC</span>
               </SummaryRow>
               <SummaryRow label="Yield earned">
-                <span className="font-mono text-emerald-400">+{formatBtc(selected.accruedYieldSats)} BTC</span>
+                {selected.earningsUnknown ? (
+                  <span className="text-zinc-500">Unavailable</span>
+                ) : (
+                  <span className="font-mono text-emerald-400">+{formatBtc(selected.accruedYieldSats)} BTC</span>
+                )}
               </SummaryRow>
               <SummaryRow label="Rate">{route?.positionNote ?? `${formatApyPercent(apy)} APY`}</SummaryRow>
             </div>

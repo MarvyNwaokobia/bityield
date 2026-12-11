@@ -167,12 +167,8 @@ export async function fetchRouterStats(): Promise<RouterStats> {
  * verifiable, not app-side bookkeeping.
  */
 export async function fetchUserActivity(address: string, limit = 30): Promise<RouterTx[]> {
-  try {
-    const calls = await fetchRouterCalls(address, limit, browserGet, { blankOnLookupError: true });
-    return calls.filter((t) => t.functionName === 'deposit' || t.functionName === 'withdraw');
-  } catch {
-    return [];
-  }
+  const calls = await fetchRouterCalls(address, limit, browserGet, { blankOnLookupError: true });
+  return calls.filter((t) => t.functionName === 'deposit' || t.functionName === 'withdraw');
 }
 
 /** Serializes the transaction list to CSV for download as evidence. */

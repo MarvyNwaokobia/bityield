@@ -6,11 +6,11 @@ import { txsToCsv } from '@/lib/stacks/analytics';
 import { fadeSlideUp } from '@/lib/motion';
 import { useAppData } from '@/lib/app-data';
 import { ConnectPrompt } from '../../components/ConnectPrompt';
-import { Card, PageTitle, Skeleton, TxRow } from '../../components/app/ui';
+import { Card, LoadError, PageTitle, Skeleton, TxRow } from '../../components/app/ui';
 
 export default function ActivityPage() {
   const { isConnected } = useWallet();
-  const { activity } = useAppData();
+  const { activity, activityError, retryActivity } = useAppData();
 
   const exportCsv = () => {
     if (!activity) return;
@@ -29,7 +29,9 @@ export default function ActivityPage() {
 
       {!isConnected && <ConnectPrompt description="Connect your wallet to see your activity." />}
 
-      {isConnected && activity === null && (
+      {isConnected && activityError && <LoadError what="activity" onRetry={retryActivity} />}
+
+      {isConnected && activity === null && !activityError && (
         <Card className="divide-y divide-line">
           {[0, 1, 2, 3].map((i) => (
             <div key={i} className="flex items-center gap-3 px-4 py-4">

@@ -60,6 +60,8 @@ export interface Position {
   strategy: string;
   /** True when accruedYieldSats was read from the live protocol instead of the router's fixed-APY estimate. */
   yieldIsLive: boolean;
+  /** True when the protocol's value could not be read, so the earnings are not known. */
+  earningsUnknown?: boolean;
   /**
    * The rate to actually display, as a percent. For Zest/Dual Stacking this
    * is the current live rate, not `apyBps / 100` — the router stores
@@ -156,65 +158,68 @@ async function fetchLiveStrategyTotals(name: StrategyName, owner: string): Promi
 
 /**
  * Reads every open position for `address`. Returns an empty list if the
- * contract isn't configured/deployed yet.
+ * contract isn't configured, and throws if the chain cannot be read: a failed
+ * read must not look like having no positions.
  */
 export async function getPositions(address: string): Promise<Position[]> {
   if (!YIELD_ROUTER) return [];
 
-  try {
-    const idsResult = await fetchCallReadOnlyFunction({
-      contractAddress: YIELD_ROUTER.address,
-      contractName: YIELD_ROUTER.name,
-      functionName: 'get-all-position-ids',
-      functionArgs: [principalCV(address)],
-      senderAddress: address,
-      network,
-    });
+  const idsResult = await fetchCallReadOnlyFunction({
+    contractAddress: YIELD_ROUTER.address,
+    contractName: YIELD_ROUTER.name,
+    functionName: 'get-all-position-ids',
+    functionArgs: [principalCV(address)],
+    senderAddress: address,
+    network,
+  });
 
-    if (cvType(idsResult) !== CT.list) return [];
-    const ids = (idsResult as { value: unknown[] }).value
-      .filter((v): v is UIntCV => cvType(v) === CT.uint)
-      .map((v) => Number(asUint(v)));
+  if (cvType(idsResult) !== CT.list) throw new Error('Unexpected position list.');
+  const ids = (idsResult as { value: unknown[] }).value
+    .filter((v): v is UIntCV => cvType(v) === CT.uint)
+    .map((v) => Number(asUint(v)));
 
-    const positions = await Promise.all(ids.map((id) => getPosition(address, id)));
-    const open = positions.filter((p): p is RawPosition => p !== null && !p.closed);
+  const positions = await Promise.all(ids.map((id) => getPosition(address, id)));
+  const open = positions.filter((p) => !p.closed);
 
-    // One live-totals read per distinct live-protocol strategy in play, not
-    // per position, so a dashboard with several Zest positions still makes a
-    // single get-tvl + total-principal read for Zest.
-    const liveStrategyNames = [...new Set(open.map((p) => p.strategy))].filter(
-      (s): s is StrategyName => LIVE_PROTOCOL_STRATEGIES.has(s)
-    );
-    const [liveTotalsEntries, liveApyEntries] = await Promise.all([
-      Promise.all(liveStrategyNames.map(async (s) => [s, await fetchLiveStrategyTotals(s, address)] as const)),
-      Promise.all(liveStrategyNames.map(async (s) => [s, await getLiveApyPercent(s)] as const)),
-    ]);
-    const liveTotals = new Map(liveTotalsEntries);
-    const liveApy = new Map(liveApyEntries);
+  // One live-totals read per distinct live-protocol strategy in play, not
+  // per position, so a dashboard with several Zest positions still makes a
+  // single get-tvl + total-principal read for Zest.
+  const liveStrategyNames = [...new Set(open.map((p) => p.strategy))].filter(
+    (s): s is StrategyName => LIVE_PROTOCOL_STRATEGIES.has(s)
+  );
+  const [liveTotalsEntries, liveApyEntries] = await Promise.all([
+    Promise.all(liveStrategyNames.map(async (s) => [s, await fetchLiveStrategyTotals(s, address)] as const)),
+    Promise.all(liveStrategyNames.map(async (s) => [s, await getLiveApyPercent(s)] as const)),
+  ]);
+  const liveTotals = new Map(liveTotalsEntries);
+  const liveApy = new Map(liveApyEntries);
 
-    return open.map((p) => {
-      const apyPercent = liveApy.get(p.strategy as StrategyName);
-      const displayApyPercent = apyPercent ?? p.apyBps / 100;
+  return open.map((p) => {
+    const apyPercent = liveApy.get(p.strategy as StrategyName);
+    const displayApyPercent = apyPercent ?? p.apyBps / 100;
 
-      const totals = liveTotals.get(p.strategy as StrategyName);
-      if (!totals || totals.totalPrincipalSats === 0n) return { ...p, yieldIsLive: false, displayApyPercent };
-      const live =
-        totals.totalValueSats > totals.totalPrincipalSats
-          ? (p.amountSats * (totals.totalValueSats - totals.totalPrincipalSats)) / totals.totalPrincipalSats
-          : 0n;
-      return { ...p, accruedYieldSats: live, yieldIsLive: true, displayApyPercent };
-    });
-  } catch {
-    return [];
-  }
+    const totals = liveTotals.get(p.strategy as StrategyName);
+    if (!totals || totals.totalPrincipalSats === 0n) {
+      // The router's fixed-rate estimate is not real for a protocol route, so
+      // show no earnings rather than that.
+      const earningsUnknown = LIVE_PROTOCOL_STRATEGIES.has(p.strategy);
+      const accruedYieldSats = earningsUnknown ? 0n : p.accruedYieldSats;
+      return { ...p, accruedYieldSats, earningsUnknown, yieldIsLive: false, displayApyPercent };
+    }
+    const live =
+      totals.totalValueSats > totals.totalPrincipalSats
+        ? (p.amountSats * (totals.totalValueSats - totals.totalPrincipalSats)) / totals.totalPrincipalSats
+        : 0n;
+    return { ...p, accruedYieldSats: live, yieldIsLive: true, displayApyPercent };
+  });
 }
 
 interface RawPosition extends Position {
   closed: boolean;
 }
 
-async function getPosition(address: string, id: number): Promise<RawPosition | null> {
-  if (!YIELD_ROUTER) return null;
+async function getPosition(address: string, id: number): Promise<RawPosition> {
+  if (!YIELD_ROUTER) throw new Error('The router is not configured.');
 
   const [positionResult, valueResult] = await Promise.all([
     fetchCallReadOnlyFunction({
@@ -236,7 +241,7 @@ async function getPosition(address: string, id: number): Promise<RawPosition | n
   ]);
 
   if (cvType(positionResult) !== CT.some || cvType(valueResult) !== CT.some) {
-    return null;
+    throw new Error(`Could not read position ${id}.`);
   }
 
   const position = ((positionResult as { value: TupleCV }).value).value;
@@ -255,7 +260,7 @@ async function getPosition(address: string, id: number): Promise<RawPosition | n
     cvType(accruedYield) !== CT.uint ||
     (cvType(closed) !== CT.true && cvType(closed) !== CT.false)
   ) {
-    return null;
+    throw new Error(`Could not read position ${id}.`);
   }
 
   const apyBpsValue = Number(asUint(apyBps as UIntCV));
