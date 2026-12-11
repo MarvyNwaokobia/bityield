@@ -8,10 +8,10 @@ import { Logo } from './components/Logo';
 import { RevealOnScroll, RevealItem } from './components/RevealOnScroll';
 import { PrimaryLinkButton } from './components/Button';
 import { WaitlistForm } from './components/WaitlistForm';
+import { PausedNotice } from './components/PausedNotice';
 import { fadeSlideUp, staggerContainer } from '@/lib/motion';
 import { fetchRouterStats, type RouterStats } from '@/lib/stacks/analytics';
-import { getLiveApyPercent } from '@/lib/stacks/contract';
-import { satsToBtc, formatApyPercent } from '@/lib/stacks/format';
+import { satsToBtc } from '@/lib/stacks/format';
 
 // ─── Icons (SVG, no emoji) ────────────────────────────────────────────────────
 
@@ -51,21 +51,21 @@ const FEATURES = [
   { icon: Icon.key, title: 'Your keys, your Bitcoin', desc: 'Non-custodial by design. Your BTC stays under your control. BitYield never holds it.' },
   { icon: Icon.shield, title: 'Bitcoin-backed sBTC', desc: 'sBTC is backed 1:1 by real BTC held by the sBTC signers. BitYield runs no bridge of its own. If you only have BTC, convert it once with the official bridge.' },
   { icon: Icon.bolt, title: 'Zero gas fees', desc: 'Every transaction is sponsored. You never need to hold or spend STX to deposit or withdraw.' },
-  { icon: Icon.chart, title: 'Yield paid in Bitcoin', desc: 'Earnings are denominated and paid in BTC, never points, tokens, or derivatives.' },
+  { icon: Icon.chart, title: 'Yield paid in Bitcoin', desc: 'The routes we build pay in Bitcoin, as sBTC, never in points or reward tokens.' },
 ];
 
 const HOW_STEPS = [
   { n: '01', title: 'Connect your wallet', desc: 'Link a Stacks wallet in seconds. No new accounts, no seed phrases to create.' },
-  { n: '02', title: 'Choose your yield', desc: 'Pick a strategy and see the rate up front, always denominated in Bitcoin.' },
-  { n: '03', title: 'Earn, withdraw anytime', desc: 'Non-custodial and open-ended. Your BTC works for you; pull it out whenever.' },
+  { n: '02', title: 'Choose your yield', desc: 'Pick an open route and see its live rate up front, always denominated in Bitcoin.' },
+  { n: '03', title: 'Earn and withdraw', desc: 'Non-custodial and open-ended, with no lock-up period set by BitYield.' },
 ];
 
 const INFRA = [
   { name: 'sBTC', role: '1:1 Bitcoin-backed asset', live: true },
   { name: 'Leather', role: 'Wallet & connection', live: true },
   { name: 'Hiro', role: 'Stacks API & tooling', live: true },
-  { name: 'Zest Protocol', role: 'BTC lending yield', live: true },
-  { name: 'Dual Stacking', role: 'PoX yield', live: true },
+  { name: 'Zest Protocol', role: 'BTC lending yield', live: false },
+  { name: 'StackingDAO', role: 'Bitcoin staking yield', live: false },
   { name: 'Hermetica', role: 'Structured BTC yield', live: false },
 ];
 
@@ -73,86 +73,69 @@ const FAQ: { q: string; a: ReactNode }[] = [
   { q: 'Does my Bitcoin leave the Bitcoin network?', a: 'Converting BTC to sBTC locks your BTC with the sBTC signers on Bitcoin and issues sBTC 1:1 on Stacks, which is what BitYield uses. You can redeem sBTC for BTC through the official bridge. BitYield runs no bridge of its own, and until you deposit, your sBTC stays under your own keys.' },
   { q: 'Why don’t I pay gas in STX?', a: 'BitYield sponsors it for you. When you sign a deposit or withdrawal, our sponsor account pays the STX network fee, so you can start earning without first going out to buy STX. Sponsorship is part of early access and won’t run forever, so at some point network fees become yours to cover. Even then you won’t need to hold STX, just a small fee settled in sBTC or taken from the yield you’ve already earned.' },
   {
-    q: 'How are the yield rates generated today?',
+    q: 'Is BitYield earning yield right now?',
     a: (
       <>
-        Two strategies route real sBTC into live protocols today: deposits into{' '}
+        No. Deposits are paused. The Dual Stacking program ended in September 2026, and our strategy
+        had been enrolled in an older rewards contract that had already stopped paying, so it never
+        received rewards. The Zest market we routed into has been retired in favour of a newer one,
+        and now earns close to nothing. We are working on new routes, starting with{' '}
         <a
           href="https://zestprotocol.com"
           target="_blank"
           rel="noopener noreferrer"
           className="text-bitcoin hover:underline"
         >
-          Zest Protocol
+          Zest
         </a>
-        , the largest Bitcoin lending market on Stacks, are actually supplied into its lending
-        pool, and Dual Stacking enrolls your sBTC in the Stacks network’s own rewards program.
-        Both are new, unaudited deployments, and both rates are read live from each protocol,
-        not a fixed BitYield number — a live rate moves with real market conditions and can be
-        small (Zest’s reflects real borrowing demand, for example). A third strategy, Hermetica
-        Structured, is a BitYield smart contract paying a fixed, transparent APY today, clearly
-        labelled “Preview” and fully verifiable on-chain, while live routing to Hermetica itself
-        is built.
+        ’s current market.
       </>
     ),
   },
-  { q: 'Can I withdraw at any time?', a: 'Yes, always. Positions are non-custodial and open-ended. Trigger a withdrawal from your dashboard and your principal plus any accrued yield returns to your wallet. No lock-ups, no waiting periods.' },
+  { q: 'Can I withdraw at any time?', a: 'Positions are open-ended, with no lock-up set by BitYield. Right now Dual Stacking positions can be withdrawn from your dashboard, but Zest withdrawals are temporarily failing because the price update that route needs is unavailable. We are working on it.' },
   { q: 'What is sBTC, and how do I get it?', a: 'sBTC is Bitcoin on Stacks: 1:1 Bitcoin-backed, so 1 sBTC always equals 1 BTC. You get it by sending BTC through the official sBTC bridge (sbtc.stacks.co), and BitYield links you straight there from the deposit screen.' },
   { q: 'Which wallets are supported?', a: 'We recommend Leather or Xverse. They are the two most widely used Bitcoin wallets built for Stacks, both are free, and either one takes a couple of minutes to set up. Connect in one tap; there is no separate BitYield account to create. If you already use a different Stacks wallet it will most likely work too, but Leather and Xverse are the ones we actively test and support.' },
   { q: 'Is BitYield safe to use?', a: 'BitYield is non-custodial by design: your funds live in open, on-chain smart contracts that only you can withdraw from, never on our servers. Every contract is public and verifiable on the explorer (see the Proof page), and we have deliberately kept them simple and transparent. A third-party security audit is on our roadmap as we scale.' },
-  { q: 'Are there lock-ups, minimums, or hidden fees?', a: 'No lock-ups and no hidden fees. Deposit and withdraw whenever you like. Today you pay nothing at all: no deposit charge, no withdrawal charge, and gas is sponsored. Nothing is ever taken from your position without being shown to you first, and anything that changes gets announced before it takes effect, never quietly.' },
+  { q: 'Are there lock-ups, minimums, or hidden fees?', a: 'No lock-ups and no hidden fees. Today you pay nothing at all: no deposit charge, no withdrawal charge, and gas is sponsored. Nothing is ever taken from your position without being shown to you first, and anything that changes gets announced before it takes effect, never quietly.' },
   { q: 'How does BitYield make money?', a: 'Not from you, yet. There are no deposit fees, no withdrawal fees, and no cut of your yield during early access. Longer term BitYield will take a small percentage of the yield you earn, and nothing else: nothing to deposit, nothing to withdraw, and nothing at all in a period where your position doesn’t earn. We only do well when you do. We’ll publish the exact rate well before it applies, and rates on the site will always be shown net of fees, so the number you see is the number you keep.' },
   { q: 'What happens to my funds if BitYield goes away?', a: 'They stay yours. Your position lives in an on-chain smart contract keyed to your address, not on our servers, so even if the BitYield app disappeared, only you can withdraw your funds by calling the contract directly.' },
 ];
 
 // ─── Pieces ──────────────────────────────────────────────────────────────────
 
-function LivePill() {
+function StatusPill() {
   return (
-    <span className="inline-flex items-center gap-2 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3.5 py-1.5 text-xs font-medium text-emerald-400">
-      <span className="relative flex h-2 w-2">
-        <span className="absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75 motion-safe:animate-ping" />
-        <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
-      </span>
-      Live on Bitcoin mainnet
+    <span className="inline-flex items-center gap-2 rounded-full border border-amber-500/25 bg-amber-500/10 px-3.5 py-1.5 text-xs font-medium text-amber-400">
+      <span className="h-2 w-2 rounded-full bg-amber-400" />
+      On mainnet, deposits paused
     </span>
   );
 }
 
-// Product mockup shown in the hero. Mirrors the real dashboard, including
-// pulling Zest's live rate — same source /deposit reads — rather than a
-// hardcoded number that would drift out of sync with the real app.
+// Product mockup shown in the hero. The numbers are labelled as an example and
+// carry no rate, so it never reads as current performance.
 function AppPreview() {
-  const [zestApy, setZestApy] = useState<number | null>(null);
-  useEffect(() => {
-    getLiveApyPercent('zest').then(setZestApy).catch(() => {});
-  }, []);
-  const apyLabel = zestApy !== null ? `${formatApyPercent(zestApy)} APY` : 'Live APY';
-
   return (
     <div className="relative motion-safe:animate-floaty">
       <div aria-hidden className="absolute -inset-6 rounded-4xl bg-bitcoin/20 blur-3xl" />
       <div className="glass card-sheen relative rounded-3xl p-6 shadow-2xl shadow-black/60">
         <div className="flex items-center justify-between mb-6">
           <span className="text-zinc-400 text-xs uppercase tracking-widest">Portfolio</span>
-          <span className="inline-flex items-center gap-1.5 text-emerald-400 text-xs">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" /> Earning
-          </span>
+          <span className="text-zinc-500 text-xs">Example</span>
         </div>
         <p className="text-zinc-500 text-xs mb-1">Total balance</p>
         <p className="font-display text-4xl font-bold tracking-tight tabular-nums">0.50000000</p>
-        <p className="text-bitcoin text-sm mt-1 tabular-nums">+0.00000112 BTC · {apyLabel}</p>
+        <p className="text-bitcoin text-sm mt-1 tabular-nums">+0.00000112 BTC earned</p>
 
         <div className="mt-6 rounded-2xl border border-zinc-800 bg-black/40 p-4">
           <div className="flex items-center justify-between">
             <div>
               <span className="text-[10px] px-2 py-0.5 rounded-full font-bold uppercase tracking-wider bg-bitcoin/10 text-bitcoin border border-bitcoin/20">
-                Zest Lending
+                Yield route
               </span>
               <p className="font-display text-lg font-bold mt-2 tabular-nums">0.30000000 BTC</p>
               <p className="text-zinc-500 text-xs">principal + yield</p>
             </div>
-            <span className="text-bitcoin font-display font-bold text-sm">{apyLabel}</span>
           </div>
         </div>
 
@@ -187,7 +170,7 @@ function LiveProof() {
         <div>
           <p className="text-bitcoin font-mono text-xs uppercase tracking-widest mb-2">Live on-chain</p>
           <h2 className="font-display text-2xl md:text-3xl font-bold tracking-tight leading-snug xl:whitespace-nowrap">
-            Every deposit is a real, public Bitcoin transaction
+            Every deposit is a real, public on-chain transaction
           </h2>
         </div>
         <Link href="/proof" className="text-sm font-semibold text-bitcoin hover:underline whitespace-nowrap self-start md:self-auto">
@@ -261,7 +244,7 @@ export default function Home() {
           {/* Left */}
           <motion.div initial="initial" animate="animate" variants={staggerContainer} className="text-center lg:text-left">
             <motion.div variants={fadeSlideUp} className="mb-6 flex justify-center lg:justify-start">
-              <LivePill />
+              <StatusPill />
             </motion.div>
             <motion.h1 variants={fadeSlideUp} className="font-display text-5xl md:text-7xl font-bold tracking-[-0.03em] leading-[0.98]">
               Hold Bitcoin
@@ -269,7 +252,7 @@ export default function Home() {
               <span className="text-bitcoin">Earn Bitcoin</span>
             </motion.h1>
             <motion.p variants={fadeSlideUp} className="text-lg text-zinc-400 max-w-lg mx-auto lg:mx-0 mt-6 leading-relaxed">
-              Deposit sBTC and earn yield paid in Bitcoin. Non-custodial, zero gas fees, and
+              A simple front door to Bitcoin yield on Stacks. Non-custodial, zero gas fees, and
               sBTC is the only token you need.
             </motion.p>
             <motion.ul variants={fadeSlideUp} className="mt-7 flex flex-col sm:flex-row lg:flex-col xl:flex-row gap-x-6 gap-y-2.5 max-w-lg mx-auto lg:mx-0">
@@ -292,6 +275,9 @@ export default function Home() {
               </Link>{' '}
               for early access at launch.
             </motion.p>
+            <motion.div variants={fadeSlideUp}>
+              <PausedNotice className="mt-6 max-w-lg mx-auto lg:mx-0" />
+            </motion.div>
           </motion.div>
 
           {/* Right: product mockup */}
@@ -432,9 +418,9 @@ export default function Home() {
               Be first through the door
             </h2>
             <p className="text-zinc-400 leading-relaxed max-w-lg mx-auto mb-8">
-              BitYield is live on Bitcoin mainnet today, running as a controlled demo. Leave your
-              email and you&rsquo;ll be among the first let in when we open to everyone, and the
-              first to hear when deposits start earning live protocol yield.
+              BitYield is on Bitcoin mainnet as a controlled demo, with deposits paused. Leave your
+              email and you&rsquo;ll be among the first to hear when they reopen, and among the first
+              let in when we open to everyone.
             </p>
             <div className="max-w-xl mx-auto">
               <WaitlistForm />
@@ -452,7 +438,7 @@ export default function Home() {
               Put your Bitcoin to work
             </h2>
             <p className="text-lg text-zinc-300 mb-10 leading-relaxed max-w-lg mx-auto">
-              Live on Bitcoin mainnet. Connect, deposit sBTC, and start earning, with zero gas to pay.
+              Deposits are paused while we move to new yield routes. Join the waitlist to hear when they reopen.
             </p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
               <PrimaryLinkButton href="/dashboard" className="px-9 py-4 text-base w-full sm:w-auto">Launch App</PrimaryLinkButton>
@@ -460,7 +446,7 @@ export default function Home() {
                 Verify on-chain →
               </Link>
             </div>
-            <p className="text-sm text-zinc-500 mt-8">Non-custodial · Withdraw anytime · No STX required</p>
+            <p className="text-sm text-zinc-500 mt-8">Non-custodial · No lock-ups · No STX required</p>
           </div>
         </RevealOnScroll>
       </section>

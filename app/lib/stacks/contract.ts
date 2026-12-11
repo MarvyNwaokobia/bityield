@@ -3,8 +3,6 @@ import { fetchCallReadOnlyFunction } from '@stacks/transactions';
 import { network, YIELD_ROUTER, HIRO_API_URL, STRATEGIES, type StrategyName } from './network';
 import { CT, cvType } from './clarity-runtime';
 
-export const DEFAULT_APY_BPS = 500; // 5.00% — fallback when no live rate is readable.
-
 function asUint(value: UIntCV): bigint {
   return BigInt(value.value);
 }
@@ -45,24 +43,6 @@ export async function getLiveApyPercent(name: StrategyName): Promise<number | nu
   } catch {
     return null;
   }
-}
-
-/**
- * The best currently-available live rate across the routes we can read live
- * (Zest, Dual Stacking), as a display percent. The router's own
- * `get-best-rate` is a separate admin-set cache that was never wired up to
- * these live routes (it still reports its "mock-yield" default), so it is
- * not a live source and isn't used here — this reads the real strategies
- * directly instead. Falls back to the 5% contract default if both live
- * reads fail.
- */
-export async function getBestLiveApyPercent(): Promise<number> {
-  const [zest, dualStacking] = await Promise.all([
-    getLiveApyPercent('zest'),
-    getLiveApyPercent('dual-stacking'),
-  ]);
-  const rates = [zest, dualStacking].filter((r): r is number => r !== null);
-  return rates.length > 0 ? Math.max(...rates) : DEFAULT_APY_BPS / 100;
 }
 
 export interface Position {

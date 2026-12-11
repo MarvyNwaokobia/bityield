@@ -5,6 +5,7 @@ import { Logo } from '../components/Logo';
 import { ConnectWalletButton } from '../components/ConnectWalletButton';
 import { PrimaryLinkButton } from '../components/Button';
 import { DocsToc } from '../components/DocsToc';
+import { PausedNotice } from '../components/PausedNotice';
 
 export const metadata: Metadata = {
   title: 'Documentation · BitYield',
@@ -24,9 +25,8 @@ const TOC: { id: string; label: string }[] = [
   { id: 'resources', label: 'Resources' },
 ];
 
-function Pill({ tone, children }: { tone: 'live' | 'soon' | 'preview'; children: ReactNode }) {
+function Pill({ tone, children }: { tone: 'soon' | 'preview'; children: ReactNode }) {
   const styles = {
-    live: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20',
     soon: 'bg-zinc-500/10 text-zinc-400 border-zinc-500/20',
     preview: 'bg-amber-500/10 text-amber-400 border-amber-500/20',
   }[tone];
@@ -100,10 +100,11 @@ export default function DocsPage() {
             Get started with BitYield
           </h1>
           <p className="text-zinc-400 text-lg max-w-2xl leading-relaxed">
-            BitYield turns your Bitcoin into productive Bitcoin in under two minutes, with no prior
+            BitYield is built to put your Bitcoin to work in under two minutes, with no prior
             knowledge of Stacks, sBTC, or DeFi. This guide covers everything from connecting a wallet
             to how routing, fees, and self-custody work under the hood.
           </p>
+          <PausedNotice className="mt-6 max-w-2xl" />
         </header>
 
         <div className="grid lg:grid-cols-[210px_1fr] gap-12">
@@ -125,9 +126,8 @@ export default function DocsPage() {
               </p>
               <p>
                 You connect a wallet, deposit sBTC (a 1:1 Bitcoin-backed asset), pick a yield route,
-                and confirm. Your Bitcoin stays Bitcoin, secured by Bitcoin L1 under your own keys,
-                and it starts earning. Every transaction fee is sponsored, so you never need to hold
-                or spend STX.
+                and confirm. Until you deposit, your sBTC stays under your own keys. Every
+                transaction fee is sponsored, so you never need to hold or spend STX.
               </p>
             </Section>
 
@@ -145,8 +145,8 @@ export default function DocsPage() {
                 </li>
                 <li>
                   <span className="text-zinc-300 font-medium">The yield is real and on-chain.</span>{' '}
-                  Stacks hosts production protocols paying Bitcoin-denominated yield, verifiable on a
-                  public explorer.
+                  Stacks hosts protocols that pay Bitcoin-denominated yield. Rates move with each
+                  protocol and can be close to zero.
                 </li>
                 <li>
                   <span className="text-zinc-300 font-medium">The friction is removed.</span> BitYield
@@ -198,9 +198,10 @@ export default function DocsPage() {
                 </Step>
                 <Step n={3} title="Make a deposit">
                   <p>
-                    Go to Deposit, enter an amount, and choose a yield route. You will see the route,
-                    the expected rate, and a plain-language risk panel before you confirm. Confirming
-                    signs a single transaction. The fee is sponsored, so you pay zero STX.
+                    Deposits are paused at the moment. When they are open: go to Deposit, enter an
+                    amount, and choose a yield route. You will see the route, the live rate, and a
+                    plain-language risk panel before you confirm. Confirming signs a single
+                    transaction. The fee is sponsored, so you pay zero STX.
                   </p>
                 </Step>
                 <Step n={4} title="Track your position">
@@ -212,9 +213,9 @@ export default function DocsPage() {
                 </Step>
                 <Step n={5} title="Withdraw">
                   <p>
-                    Withdraw at any time from the Dashboard. BitYield returns your principal plus
-                    accrued yield to your wallet in a single sponsored transaction. Only you can
-                    withdraw your own position.
+                    Withdraw from the Dashboard. Your principal plus any accrued yield returns to your
+                    Stacks wallet as sBTC in a single sponsored transaction. Zest withdrawals are
+                    temporarily failing; see Yield routes below.
                   </p>
                 </Step>
               </div>
@@ -222,67 +223,52 @@ export default function DocsPage() {
 
             <Section id="yield-routes" title="Yield routes">
               <p>
-                BitYield routes deposits through a non-custodial router into pluggable strategy
-                contracts, each targeting a different Bitcoin yield source. Adding a route never
-                touches your existing positions.
+                BitYield routes deposits through a router into pluggable strategy contracts, each
+                targeting a different Bitcoin yield source. No route is open for deposits right now.
               </p>
               <div className="space-y-3">
                 <div className="bg-zinc-900/60 border border-zinc-800 rounded-xl p-4">
                   <div className="flex items-center gap-2 flex-wrap mb-1">
                     <span className="font-semibold text-white">Zest</span>
-                    <Pill tone="live">Live</Pill>
+                    <Pill tone="preview">Paused</Pill>
                   </div>
                   <p className="text-sm">
-                    Lending yield: you supply sBTC, borrowers pay interest, you earn it. Bitcoin in,
-                    Bitcoin out, with no impermanent loss. Deposits are actually supplied into Zest
-                    Protocol&apos;s lending pool on mainnet today.
+                    This route supplies sBTC into Zest&apos;s Stacks Market V1. Zest has retired that
+                    market in favour of V2, and the V1 sBTC supply rate is now close to zero.
                   </p>
                   <p className="text-sm mt-2">
-                    Mechanically: BitYield supplies your sBTC into Zest&apos;s Bitcoin lending pool and
-                    receives <span className="text-zinc-300 font-medium">zsBTC</span>{' '}
-                    in return, an
-                    interest-bearing receipt token whose balance grows as borrowers repay interest.
-                    You never handle zsBTC directly, BitYield holds it on your behalf and redeems it
-                    back to sBTC when you withdraw. The rate on the deposit screen is read live from
-                    Zest&apos;s own sBTC reserve, so it moves with real borrowing demand, and can sit
-                    near zero when that demand is low, exactly as it would if you supplied directly
-                    on Zest.
+                    Withdrawals from this route are temporarily failing, because the price update V1
+                    needs in each withdrawal is unavailable to us. Positions stay recorded to your
+                    address while we fix it. A route into Zest&apos;s V2 market is planned.
                   </p>
                   <a
-                    href="https://www.zestprotocol.com/"
+                    href="https://docs.zestprotocol.com/stacks/market/migration"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-block text-xs text-bitcoin/80 hover:text-bitcoin hover:underline mt-2"
                   >
-                    About Zest Protocol ↗
+                    About Zest&apos;s V2 migration ↗
                   </a>
                 </div>
                 <div className="bg-zinc-900/60 border border-zinc-800 rounded-xl p-4">
                   <div className="flex items-center gap-2 flex-wrap mb-1">
                     <span className="font-semibold text-white">Dual Stacking</span>
-                    <Pill tone="live">Live</Pill>
+                    <Pill tone="preview">Ended</Pill>
                   </div>
                   <p className="text-sm">
-                    The Stacks network&apos;s own Bitcoin rewards program. Your sBTC is never locked or
-                    moved, and rewards are paid in sBTC. Deposits are actually enrolled in the real
-                    program on mainnet today; reward payout follows its normal cycle timing.
+                    The Dual Stacking program closed in September 2026, replaced by Bitcoin Staking.
+                    Separately, our strategy had enrolled in an older rewards contract that last paid
+                    out in November 2025. It never received rewards, although this page previously
+                    described the route as live.
                   </p>
-                  <p className="text-sm mt-2">
-                    Mechanically: once your sBTC is deposited, BitYield enrolls the position in
-                    Stacks&apos; native Proof-of-Transfer rewards program. There is nothing for you to
-                    actively manage — the program pays BTC-denominated rewards directly to the
-                    position on its normal cycle (roughly every two weeks), calculated by the
-                    protocol itself, not by BitYield. The base rate (around 0.5% on sBTC alone) is
-                    read live from the program; it can rise toward roughly 5% for positions that also
-                    stack STX, a boost BitYield does not yet offer.
-                  </p>
+                  <p className="text-sm mt-2">Open positions can be withdrawn.</p>
                   <a
-                    href="https://docs.stacks.co/dual-stacking"
+                    href="https://www.stacks.co/blog/dual-stacking-winds-down-on-september-10-as-bitcoin-staking-arrives"
                     target="_blank"
                     rel="noopener noreferrer"
                     className="inline-block text-xs text-bitcoin/80 hover:text-bitcoin hover:underline mt-2"
                   >
-                    About Dual Stacking ↗
+                    Stacks announcement ↗
                   </a>
                 </div>
                 <div className="bg-zinc-900/60 border border-zinc-800 rounded-xl p-4">
@@ -291,9 +277,9 @@ export default function DocsPage() {
                     <Pill tone="preview">Preview</Pill>
                   </div>
                   <p className="text-sm">
-                    A BitYield strategy contract paying a fixed, transparent APY today, modelling
-                    Hermetica&apos;s structured yield without routing to it yet. Live routing to
-                    Hermetica itself is on the roadmap.
+                    A BitYield strategy contract that models Hermetica&apos;s structured yield without
+                    routing to it. Its fixed rate is not funded, so it is closed to deposits. Live
+                    routing to Hermetica is on the roadmap.
                   </p>
                 </div>
                 <div className="bg-zinc-900/60 border border-zinc-800 rounded-xl p-4">
@@ -302,21 +288,15 @@ export default function DocsPage() {
                     <Pill tone="soon">Roadmap</Pill>
                   </div>
                   <p className="text-sm">
-                    Trading-fee yield, planned as a future route once the live routes above have more
-                    real-world testing behind them.
+                    Trading-fee yield, a possible later route.
                   </p>
                 </div>
               </div>
               <Callout tone="warn">
-                <span className="text-zinc-300 font-medium">Current status.</span> Zest and Dual
-                Stacking route real sBTC into their live protocols on Bitcoin mainnet today, and their
-                rates on the deposit screen are read live from each protocol, not a fixed BitYield
-                number. Both are new, unaudited deployments. A live rate can be small or move with
-                the underlying protocol&apos;s own conditions (for example, Zest&apos;s rate reflects
-                real borrowing demand and can sit near zero when that demand is low) — that is the
-                real market rate, not a display error. Hermetica remains a BitYield contract that
-                models its target protocol and pays a set rate, not yet routing live. The route you
-                pick, its rate, and its risks are always shown before you confirm.
+                <span className="text-zinc-300 font-medium">What is next.</span> A route into
+                Zest&apos;s V2 sBTC vault, then StackingDAO&apos;s stBTC for Bitcoin Staking yield when
+                it accepts deposits. Neither is built yet. Deposits reopen only after a new route has
+                completed a real deposit and withdrawal on mainnet.
               </Callout>
             </Section>
 
@@ -337,7 +317,8 @@ export default function DocsPage() {
                 <li>
                   <span className="text-zinc-300 font-medium">Self-custody.</span> You hold your sBTC
                   under your own keys until you deposit. sBTC itself is backed by BTC held by the sBTC
-                  signers, so its peg depends on them. Only you can withdraw your position.
+                  signers, so its peg depends on them. Through the router, only you can withdraw your
+                  position.
                 </li>
                 <li>
                   <span className="text-zinc-300 font-medium">Non-custodial router.</span> BitYield&apos;s
@@ -364,7 +345,7 @@ export default function DocsPage() {
                   Router: <Mono>SP37FXV56C8S6TNYGVTB06TE9Y449638WG9VK71YB.yield-router</Mono>
                 </li>
                 <li>
-                  Zest strategy: <Mono>SP37FXV56C8S6TNYGVTB06TE9Y449638WG9VK71YB.zest-strategy-live-v2</Mono>
+                  Zest strategy: <Mono>SP37FXV56C8S6TNYGVTB06TE9Y449638WG9VK71YB.zest-strategy-live-v4</Mono>
                 </li>
                 <li>
                   Dual Stacking strategy: <Mono>SP37FXV56C8S6TNYGVTB06TE9Y449638WG9VK71YB.dual-stacking-strategy-live</Mono>
@@ -377,7 +358,7 @@ export default function DocsPage() {
                 </li>
               </ul>
               <p className="text-xs text-zinc-500">
-                The addresses above are the current, live contracts. The Proof page (below) always
+                The addresses above are the contracts currently deployed. The Proof page (below) always
                 reads the exact addresses the app is configured against, so it is the authoritative
                 source if this list ever falls behind.
               </p>
@@ -434,15 +415,15 @@ export default function DocsPage() {
               <ul className="list-disc pl-5 space-y-2">
                 <li>
                   <Link href="/deposit" className="text-bitcoin hover:underline">Deposit</Link>{' '}
-                  — start earning.
+                  : paused for now.
                 </li>
                 <li>
                   <Link href="/dashboard" className="text-bitcoin hover:underline">Dashboard</Link>{' '}
-                  — track and withdraw your positions.
+                  : track and withdraw your positions.
                 </li>
                 <li>
                   <Link href="/proof" className="text-bitcoin hover:underline">Proof</Link>{' '}
-                  — every BitYield transaction, live from the chain.
+                  : every BitYield transaction, live from the chain.
                 </li>
                 <li>
                   <a href="https://www.stacks.co/sbtc" target="_blank" rel="noopener noreferrer" className="text-bitcoin hover:underline">
@@ -451,7 +432,7 @@ export default function DocsPage() {
                 </li>
               </ul>
               <div className="pt-4">
-                <PrimaryLinkButton href="/deposit" className="px-6 py-3">Start earning →</PrimaryLinkButton>
+                <PrimaryLinkButton href="/dashboard" className="px-6 py-3">Open the app →</PrimaryLinkButton>
               </div>
             </Section>
           </div>

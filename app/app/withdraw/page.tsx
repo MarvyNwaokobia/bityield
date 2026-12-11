@@ -10,6 +10,7 @@ import { trackEvent } from '@/lib/track';
 import { type StrategyName, explorerTxUrl } from '@/lib/stacks/network';
 import { formatBtc, satsToBtc, formatApyPercent } from '@/lib/stacks/format';
 import { fadeSlideUp } from '@/lib/motion';
+import { DEPOSITS_OPEN, STATUS_LABEL, getRoute } from '@/lib/strategies';
 import { ConnectPrompt } from '../components/ConnectPrompt';
 import { ErrorCard, PendingCard, SuccessCard } from '../components/TransactionStatus';
 import { AnimatedNumber } from '../components/AnimatedNumber';
@@ -98,13 +99,17 @@ function WithdrawPageInner() {
       }
     } catch (err) {
       trackEvent('withdraw_failed', { ...eventBase, reason: 'error', txid: lastTxid });
-      setErrorMessage(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
+      setErrorMessage(
+        getRoute(selected.strategy)?.withdrawWarning ??
+          (err instanceof Error ? err.message : 'Something went wrong. Please try again.')
+      );
       setStep('error');
     }
   };
 
   const totalSats = selected ? selected.amountSats + selected.accruedYieldSats : 0n;
   const apy = selected ? selected.displayApyPercent : 0;
+  const route = selected ? getRoute(selected.strategy) : undefined;
 
 
   const goToList = () => {
@@ -149,11 +154,12 @@ function WithdrawPageInner() {
           <motion.div key="empty" initial="initial" animate="animate" exit="exit" variants={fadeSlideUp} className="my-auto text-center">
             <p className="font-display text-xl font-semibold mb-2">Nothing to withdraw yet</p>
             <p className="mx-auto mb-8 max-w-sm text-sm leading-relaxed text-zinc-400">
-              You don&apos;t have any open positions. Make a deposit to start earning, then come back here anytime to
-              withdraw.
+              {DEPOSITS_OPEN
+                ? 'You don’t have any open positions. Make a deposit to start earning, then come back here anytime to withdraw.'
+                : 'You don’t have any open positions. Deposits are paused while we update our yield routes.'}
             </p>
-            <PrimaryLinkButton href="/deposit" className="w-full px-6 py-4 text-base">
-              Make a deposit
+            <PrimaryLinkButton href={DEPOSITS_OPEN ? '/deposit' : '/dashboard'} className="w-full px-6 py-4 text-base">
+              {DEPOSITS_OPEN ? 'Make a deposit' : 'Back to Home'}
             </PrimaryLinkButton>
           </motion.div>
         )}
@@ -176,7 +182,8 @@ function WithdrawPageInner() {
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium">{strategyLabel(p.strategy)}</p>
                     <p className="mt-0.5 text-xs text-zinc-500">
-                      {formatApyPercent(p.displayApyPercent)} APY · +{formatBtc(p.accruedYieldSats)} earned
+                      {getRoute(p.strategy)?.positionNote ?? `${formatApyPercent(p.displayApyPercent)} APY`} · +
+                      {formatBtc(p.accruedYieldSats)} earned
                     </p>
                   </div>
                   <p className="font-mono text-sm tabular-nums">{formatBtc(p.amountSats + p.accruedYieldSats)}</p>
@@ -201,7 +208,13 @@ function WithdrawPageInner() {
               <SummaryRow label="From">
                 <span className="inline-flex items-center gap-2">
                   {strategyLabel(selected.strategy)}
-                  {selected.yieldIsLive ? <Chip tone="green">Live</Chip> : <Chip tone="gray">Estimated</Chip>}
+                  {route && route.status !== 'live' ? (
+                    <Chip tone="gray">{STATUS_LABEL[route.status]}</Chip>
+                  ) : selected.yieldIsLive ? (
+                    <Chip tone="green">Live</Chip>
+                  ) : (
+                    <Chip tone="gray">Estimated</Chip>
+                  )}
                 </span>
               </SummaryRow>
               <SummaryRow label="Principal">
@@ -210,11 +223,17 @@ function WithdrawPageInner() {
               <SummaryRow label="Yield earned">
                 <span className="font-mono text-emerald-400">+{formatBtc(selected.accruedYieldSats)} BTC</span>
               </SummaryRow>
-              <SummaryRow label="Rate">{formatApyPercent(apy)} APY</SummaryRow>
+              <SummaryRow label="Rate">{route?.positionNote ?? `${formatApyPercent(apy)} APY`}</SummaryRow>
             </div>
 
+            {route?.withdrawWarning && (
+              <p className="rounded-2xl border border-amber-500/25 bg-amber-500/5 p-4 text-sm leading-relaxed text-amber-400">
+                {route.withdrawWarning}
+              </p>
+            )}
+
             <p className="text-center text-sm leading-relaxed text-zinc-500">
-              Your full balance, including everything earned so far, is sent back to your wallet on Bitcoin L1.
+              Your full balance, including everything earned so far, is sent back to your Stacks wallet as sBTC.
             </p>
           </motion.div>
         )}
@@ -229,7 +248,7 @@ function WithdrawPageInner() {
           <motion.div key="success" initial="initial" animate="animate" exit="exit" variants={fadeSlideUp} className="flex flex-1 flex-col">
             <SuccessCard
               title="Withdrawal complete"
-              description={`${formatBtc(withdrawnTotalSats)} BTC has been sent back to your wallet on Bitcoin L1.`}
+              description={`${formatBtc(withdrawnTotalSats)} sBTC has been sent back to your Stacks wallet.`}
               onDone={() => router.push('/dashboard')}
               doneLabel="Back to Home"
               explorerUrl={txid ? explorerTxUrl(txid) : undefined}

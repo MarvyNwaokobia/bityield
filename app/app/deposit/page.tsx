@@ -10,14 +10,15 @@ import { submitDepositTx, type TxPhase } from '@/lib/stacks/tx';
 import { satsToBtc, SATS_PER_BTC, formatApyPercent } from '@/lib/stacks/format';
 import { trackEvent } from '@/lib/track';
 import { fadeSlideUp } from '@/lib/motion';
-import { STRATEGY_OPTIONS } from '@/lib/strategies';
+import { DEPOSITS_OPEN, STATUS_LABEL, STRATEGY_OPTIONS } from '@/lib/strategies';
+import { PausedNotice } from '../components/PausedNotice';
 import { ConnectPrompt } from '../components/ConnectPrompt';
 import { FlowShell } from '../components/app/FlowShell';
 import { Keypad, applyAmountKey } from '../components/app/Keypad';
 import { Chip, Skeleton, SummaryRow } from '../components/app/ui';
 import { ErrorCard, PendingCard, SuccessCard } from '../components/TransactionStatus';
 import { AnimatedNumber } from '../components/AnimatedNumber';
-import { PrimaryButton } from '../components/Button';
+import { PrimaryButton, PrimaryLinkButton } from '../components/Button';
 import { StrategyName, SBTC_ACQUIRE_URL, NETWORK_NAME, explorerContractUrl, explorerTxUrl, strategyContractId, YIELD_ROUTER, toContractId } from '@/lib/stacks/network';
 
 type Step = 'amount' | 'confirm' | 'pending' | 'success' | 'error';
@@ -27,15 +28,7 @@ type Step = 'amount' | 'confirm' | 'pending' | 'success' | 'error';
 // BitYield's summary of it.
 const PROTOCOL_LINKS: Partial<Record<StrategyName, string>> = {
   zest: 'https://www.zestprotocol.com/',
-  'dual-stacking': 'https://docs.stacks.co/dual-stacking',
 };
-
-// Below this, Zest's live rate reads as "0.0%" (rounding), which looks broken
-// rather than honest. Zest's sBTC reserve currently has borrowing disabled /
-// near-zero utilization, so the true supply APY really is close to zero —
-// this note is what makes that legible instead of looking like a bug.
-const ZEST_NEAR_ZERO_NOTE =
-  'Zest’s sBTC reserve currently has very low borrowing demand, so the real supply rate is near zero. This is the true live rate, not a display error — it moves with Zest’s own market conditions.';
 
 function DepositInner() {
   const { address, isConnected } = useWallet();
@@ -50,7 +43,7 @@ function DepositInner() {
   const [selectedStrategy, setSelectedStrategy] = useState<StrategyName>(
     STRATEGY_OPTIONS.some((o) => o.id === requested && o.status === 'live')
       ? (requested as StrategyName)
-      : 'dual-stacking'
+      : (STRATEGY_OPTIONS.find((o) => o.status === 'live')?.id ?? 'zest')
   );
   const [phase, setPhase] = useState<TxPhase>('signing');
   const [txid, setTxid] = useState<string | null>(null);
@@ -97,13 +90,13 @@ function DepositInner() {
   }, [isConnected, refreshBalance]);
 
   const selectedStrategyOption = STRATEGY_OPTIONS.find((s) => s.id === selectedStrategy)!;
-  const apy = liveApyPercent[selectedStrategy] ?? selectedStrategyOption.apy;
-  const apyIsLive = liveApyPercent[selectedStrategy] !== undefined;
+  const apy = liveApyPercent[selectedStrategy];
+  const apyLabel = apy !== undefined ? `${formatApyPercent(apy)} APY` : 'Rate unavailable';
 
   const balanceBtc = balanceSats !== null ? satsToBtc(balanceSats) : 0;
   const numericAmount = Math.min(Math.max(Number(amount) || 0, 0), balanceBtc);
   const overBalance = Number(amount) > balanceBtc;
-  const monthlyEarnings = (numericAmount * (apy / 100)) / 12;
+  const monthlyEarnings = (numericAmount * ((apy ?? 0) / 100)) / 12;
   const amountSats = Math.round(numericAmount * SATS_PER_BTC);
 
   const handleConfirm = async () => {
@@ -161,10 +154,9 @@ function DepositInner() {
     const sats = f >= 1 ? balanceSats : BigInt(Math.floor(Number(balanceSats) * f));
     setAmount(sats > 0n ? satsToBtc(sats).toFixed(8).replace(/\.?0+$/, '') : '0');
   };
-  const zestNearZero = liveApyPercent[selectedStrategy] !== undefined && liveApyPercent[selectedStrategy]! < 0.01;
   const hasBalance = balanceSats !== null && balanceSats > 0n;
   const onAmountStep = isConnected && step === 'amount' && hasBalance;
-  const canContinue = numericAmount > 0 && !overBalance && !selectedStrategyOption.disabled;
+  const canContinue = numericAmount > 0 && !overBalance && selectedStrategyOption.status === 'live';
 
   const shellTitle =
     step === 'confirm' ? 'Review deposit' : step === 'pending' ? 'Depositing' : step === 'success' ? 'Done' : step === 'error' ? 'Deposit failed' : 'Deposit';
@@ -179,6 +171,19 @@ function DepositInner() {
         Confirm deposit
       </PrimaryButton>
     ) : undefined;
+
+  if (!DEPOSITS_OPEN) {
+    return (
+      <FlowShell title="Deposit">
+        <div className="my-auto space-y-4">
+          <PausedNotice />
+          <PrimaryLinkButton href="/withdraw" className="w-full px-6 py-4 text-base">
+            View my positions
+          </PrimaryLinkButton>
+        </div>
+      </FlowShell>
+    );
+  }
 
   return (
     <FlowShell
@@ -288,7 +293,7 @@ function DepositInner() {
                       type="button"
                       role="radio"
                       aria-checked={selected}
-                      disabled={opt.disabled}
+                      disabled={opt.status !== 'live'}
                       onClick={() => setSelectedStrategy(opt.id)}
                       className={`min-w-[9.5rem] flex-1 rounded-xl border px-3 py-2.5 text-left transition-colors disabled:opacity-50 ${
                         selected ? 'border-bitcoin bg-bitcoin/5' : 'border-line bg-surface hover:border-zinc-600'
@@ -296,11 +301,13 @@ function DepositInner() {
                     >
                       <span className="flex items-center justify-between gap-2">
                         <span className="truncate text-sm font-semibold">{opt.name}</span>
-                        {opt.status !== 'live' && <Chip tone="gray">Preview</Chip>}
+                        {opt.status !== 'live' && <Chip tone="gray">{STATUS_LABEL[opt.status]}</Chip>}
                       </span>
-                      <span className="mt-0.5 block text-xs text-bitcoin">
-                        {formatApyPercent(liveApyPercent[opt.id] ?? opt.apy)} APY
-                      </span>
+                      {opt.status === 'live' && liveApyPercent[opt.id] !== undefined && (
+                        <span className="mt-0.5 block text-xs text-bitcoin">
+                          {formatApyPercent(liveApyPercent[opt.id]!)} APY
+                        </span>
+                      )}
                     </button>
                   );
                 })}
@@ -312,10 +319,9 @@ function DepositInner() {
                     <span className="font-mono text-zinc-300">{monthlyEarnings.toFixed(8)} BTC</span> per month
                   </>
                 ) : (
-                  <>Paid in Bitcoin, {apyIsLive ? 'live rate' : 'current rate'}</>
+                  <>Paid in Bitcoin, live rate</>
                 )}
               </p>
-              {zestNearZero && <p className="mt-2 text-center text-[11px] leading-snug text-amber-400/90">{ZEST_NEAR_ZERO_NOTE}</p>}
             </div>
 
             <div className="mt-auto pt-4">
@@ -338,7 +344,8 @@ function DepositInner() {
               <SummaryRow label="Route">{selectedStrategyOption.name}</SummaryRow>
               <SummaryRow label="Rate">
                 <span className="text-bitcoin">
-                  {formatApyPercent(apy)} APY{apyIsLive ? ' (live)' : ''}
+                  {apyLabel}
+                  {apy !== undefined ? ' (live)' : ''}
                 </span>
               </SummaryRow>
               <SummaryRow label="Est. monthly earnings">
@@ -384,7 +391,7 @@ function DepositInner() {
               <ul className="mt-3 list-disc space-y-2 pl-4 text-xs leading-relaxed text-zinc-400">
                 <li>
                   <span className="font-medium text-zinc-300">
-                    {selectedStrategyOption.status === 'live' ? 'Live route.' : selectedStrategyOption.status === 'deployed' ? 'Deployed, untested route.' : 'Preview strategy.'}
+                    {STATUS_LABEL[selectedStrategyOption.status]} route.
                   </span>{' '}
                   {selectedStrategyOption.riskNote}
                 </li>
@@ -432,7 +439,7 @@ function DepositInner() {
             <PendingCard
               phase={phase}
               explorerUrl={txid ? explorerTxUrl(txid) : undefined}
-              footer={`${numericAmount.toFixed(8)} BTC → ${formatApyPercent(apy)} APY on ${selectedStrategyOption.name}`}
+              footer={`${numericAmount.toFixed(8)} BTC → ${selectedStrategyOption.name}`}
             />
           </motion.div>
         )}
@@ -441,7 +448,7 @@ function DepositInner() {
           <motion.div key="success" initial="initial" animate="animate" exit="exit" variants={fadeSlideUp} className="flex flex-1 flex-col">
             <SuccessCard
               title="You're now earning"
-              description={`${formatApyPercent(apy)} APY on ${satsToBtc(BigInt(depositedSats)).toFixed(8)} BTC with ${selectedStrategyOption.name}, paid in Bitcoin.`}
+              description={`${satsToBtc(BigInt(depositedSats)).toFixed(8)} BTC is now with ${selectedStrategyOption.name}. ${apyLabel}, paid in Bitcoin.`}
               onDone={() => router.push('/dashboard')}
               doneLabel="Back to Home"
               explorerUrl={txid ? explorerTxUrl(txid) : undefined}

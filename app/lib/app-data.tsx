@@ -3,13 +3,8 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { useWallet } from '@/lib/stacks/wallet';
 import { getSbtcBalanceSats } from '@/lib/stacks/balances';
-import {
-  DEFAULT_APY_BPS,
-  getBestLiveApyPercent,
-  getLiveApyPercent,
-  getPositions,
-  type Position,
-} from '@/lib/stacks/contract';
+import { getLiveApyPercent, getPositions, type Position } from '@/lib/stacks/contract';
+import { STRATEGY_OPTIONS } from '@/lib/strategies';
 import { fetchUserActivity, type RouterTx } from '@/lib/stacks/analytics';
 import type { StrategyName } from '@/lib/stacks/network';
 
@@ -19,7 +14,8 @@ interface AppData {
   balanceRetrying: boolean;
   positions: Position[] | null;
   activity: RouterTx[] | null;
-  bestApy: number;
+  /** Highest rate among routes open for deposits, or null when there is none to quote. */
+  bestApy: number | null;
   liveApy: Partial<Record<StrategyName, number>>;
   earningSats: bigint;
   accruedYieldSats: bigint;
@@ -42,7 +38,6 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   const [balanceRetrying, setBalanceRetrying] = useState(false);
   const [positionsRaw, setPositions] = useState<Position[] | null>(null);
   const [activityRaw, setActivity] = useState<RouterTx[] | null>(null);
-  const [bestApy, setBestApy] = useState(DEFAULT_APY_BPS / 100);
   const [liveApy, setLiveApy] = useState<Partial<Record<StrategyName, number>>>({});
 
   // Retries only the balance read. A full refresh fans out into a dozen-plus
@@ -87,7 +82,6 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
   }, [address, refresh]);
 
   useEffect(() => {
-    getBestLiveApyPercent().then(setBestApy);
     Promise.all([getLiveApyPercent('zest'), getLiveApyPercent('dual-stacking')]).then(([zest, dual]) => {
       const next: Partial<Record<StrategyName, number>> = {};
       if (zest !== null) next.zest = zest;
@@ -103,6 +97,10 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     const balanceSats = address ? balanceRaw : null;
     const earningSats = (positions ?? []).reduce((s, p) => s + p.amountSats + p.accruedYieldSats, 0n);
     const accruedYieldSats = (positions ?? []).reduce((s, p) => s + p.accruedYieldSats, 0n);
+    const openRates = STRATEGY_OPTIONS.filter((o) => o.status === 'live')
+      .map((o) => liveApy[o.id])
+      .filter((r): r is number => r !== undefined);
+    const bestApy = openRates.length > 0 ? Math.max(...openRates) : null;
     return {
       balanceSats,
       balanceError,
@@ -118,7 +116,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
       retryBalance,
       refresh,
     };
-  }, [address, balanceRaw, balanceError, balanceRetrying, positionsRaw, activityRaw, bestApy, liveApy, retryBalance, refresh]);
+  }, [address, balanceRaw, balanceError, balanceRetrying, positionsRaw, activityRaw, liveApy, retryBalance, refresh]);
 
   return <AppDataContext.Provider value={value}>{children}</AppDataContext.Provider>;
 }

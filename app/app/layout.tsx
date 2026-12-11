@@ -11,7 +11,7 @@ const jetbrainsMono = JetBrains_Mono({ variable: "--font-jetbrains-mono", subset
 export const metadata: Metadata = {
   title: "BitYield: Hold Bitcoin. Earn Bitcoin.",
   description:
-    "Deposit sBTC and earn yield paid in Bitcoin. Non-custodial, zero gas fees, and sBTC is the only token you need. Live on Bitcoin mainnet.",
+    "A simple front door to Bitcoin yield on Stacks. Non-custodial, zero gas fees, and sBTC is the only token you need. Deposits are paused while yield routes are updated.",
 };
 
 export default function RootLayout({

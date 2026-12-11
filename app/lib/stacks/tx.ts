@@ -5,6 +5,7 @@ import { JsonRpcErrorCode, request } from '@stacks/connect';
 import { uintCV, stringAsciiCV, principalCV, bufferCV, someCV, noneCV, type ClarityValue } from '@stacks/transactions';
 import { HIRO_API_URL, NETWORK_NAME, SBTC_TOKEN, YIELD_ROUTER, STRATEGIES, type StrategyName, toContractId } from './network';
 import { fetchPythPriceFeedBytes } from './pyth';
+import { getRoute } from '@/lib/strategies';
 
 // Routes that supply into an oracle-priced protocol (Zest) must carry a fresh
 // Pyth price update on withdraw. Others (dual-stacking rewards, preview) pass
@@ -162,6 +163,9 @@ export async function submitDepositTx(
 ): Promise<TxOutcome> {
   if (!SBTC_TOKEN) {
     throw new Error('sBTC token contract is not configured (NEXT_PUBLIC_SBTC_CONTRACT_ADDRESS).');
+  }
+  if (getRoute(strategyName)?.status !== 'live') {
+    throw new Error('Deposits into this route are paused.');
   }
   const strategy = STRATEGIES[strategyName];
   if (!strategy) {

@@ -6,6 +6,7 @@ import { useWallet } from '@/lib/stacks/wallet';
 import { formatApyPercent, formatBtc, satsToBtc } from '@/lib/stacks/format';
 import { fadeSlideUp, staggerContainer } from '@/lib/motion';
 import { useAppData } from '@/lib/app-data';
+import { DEPOSITS_OPEN, STATUS_LABEL, getRoute } from '@/lib/strategies';
 import { AnimatedNumber } from '../../components/AnimatedNumber';
 import { PrimaryButton } from '../../components/Button';
 import { ArrowDownIcon, ArrowUpIcon, ChevronRightIcon, EarnIcon, RefreshIcon } from '../../components/app/Icons';
@@ -36,7 +37,11 @@ function SignedOut() {
       </div>
       <h1 className="font-display text-3xl font-bold tracking-tight">Hold Bitcoin. Earn Bitcoin.</h1>
       <p className="mx-auto mt-3 max-w-sm text-zinc-400 leading-relaxed">
-        Connect your Stacks wallet to see your balance and start earning up to {formatApyPercent(bestApy)} APY on sBTC.
+        {!DEPOSITS_OPEN
+          ? 'Connect your Stacks wallet to see your balance and withdraw existing positions.'
+          : bestApy !== null
+            ? `Connect your Stacks wallet to see your balance and start earning up to ${formatApyPercent(bestApy)} APY on sBTC.`
+            : 'Connect your Stacks wallet to see your balance and start earning on sBTC.'}
       </p>
       <PrimaryButton onClick={connect} loading={isConnecting} className="mt-8 w-full max-w-xs px-6 py-4 text-base">
         {isConnecting ? 'Connecting…' : 'Connect wallet'}
@@ -78,16 +83,16 @@ export default function HomePage() {
                 </span>
                 +{formatBtc(d.accruedYieldSats)} BTC earned
               </p>
-            ) : (
+            ) : d.bestApy !== null ? (
               <p className="mt-3 text-sm text-zinc-500">Earning up to {formatApyPercent(d.bestApy)} APY</p>
-            )}
+            ) : null}
           </>
         )}
       </motion.section>
 
       {/* Quick actions */}
       <motion.section variants={fadeSlideUp} className="flex items-start justify-center gap-4 px-2">
-        <ActionButton href="/deposit" label="Deposit" primary>
+        <ActionButton href="/deposit" label="Deposit" primary={DEPOSITS_OPEN}>
           <ArrowDownIcon className="h-6 w-6" />
         </ActionButton>
         <ActionButton href="/withdraw" label="Withdraw">
@@ -118,7 +123,7 @@ export default function HomePage() {
           )}
         </Card>
         <Card className="p-4 xl:bg-surface-2">
-          <p className="text-xs text-zinc-500">Earning</p>
+          <p className="text-xs text-zinc-500">{DEPOSITS_OPEN ? 'Earning' : 'In positions'}</p>
           {d.positions === null ? (
             <Skeleton className="mt-2 h-6 w-24" />
           ) : (
@@ -131,13 +136,13 @@ export default function HomePage() {
 
       <div className="space-y-8">
       {/* Positions */}
-      {d.positions && d.positions.length === 0 && (
+      {DEPOSITS_OPEN && d.positions && d.positions.length === 0 && (
         <motion.section variants={fadeSlideUp}>
           <Card className="p-6 text-center">
             <p className="font-display text-lg font-semibold">Put your sBTC to work</p>
             <p className="mx-auto mt-2 max-w-sm text-sm leading-relaxed text-zinc-400">
-              Deposit to start earning up to {formatApyPercent(d.bestApy)} APY, paid in Bitcoin. Your sBTC stays under
-              your own keys until you deposit.
+              Deposit to start earning{d.bestApy !== null ? ` up to ${formatApyPercent(d.bestApy)} APY` : ''}, paid in
+              Bitcoin. Your sBTC stays under your own keys until you deposit.
             </p>
             <Link
               href="/deposit"
@@ -163,7 +168,9 @@ export default function HomePage() {
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
                     <p className="truncate text-sm font-medium">{strategyLabel(p.strategy)}</p>
-                    {p.yieldIsLive ? (
+                    {getRoute(p.strategy)?.status !== 'live' ? (
+                      <Chip tone="gray">{STATUS_LABEL[getRoute(p.strategy)?.status ?? 'preview']}</Chip>
+                    ) : p.yieldIsLive ? (
                       <Chip tone="green" title="Earned amount read directly from the protocol's on-chain balance, not estimated.">
                         Live
                       </Chip>
@@ -174,7 +181,8 @@ export default function HomePage() {
                     )}
                   </div>
                   <p className="mt-0.5 text-xs text-zinc-500">
-                    {formatApyPercent(p.displayApyPercent)} APY · +{formatBtc(p.accruedYieldSats)} earned
+                    {getRoute(p.strategy)?.positionNote ?? `${formatApyPercent(p.displayApyPercent)} APY`} · +
+                    {formatBtc(p.accruedYieldSats)} earned
                   </p>
                 </div>
                 <div className="flex items-center gap-1.5">
