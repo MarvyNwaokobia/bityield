@@ -6,6 +6,10 @@ telemetry = false
 cache_dir = ".cache"
 requirements = []
 
+# From Stacks epoch 4.1 every new contract is Clarity 7: add new entries with
+# clarity_version = 7 and epoch = 4.1, and deploy them without naming a version.
+# Older entries keep theirs; contracts already deployed run unchanged.
+
 [contracts.sip-010-trait]
 path = "contracts/sip-010-trait.clar"
 clarity_version = 2

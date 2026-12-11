@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { beforeEach, describe, expect, it } from "vitest";
 import { Cl, ClarityType } from "@stacks/transactions";
 
 const accounts = simnet.getAccounts();
@@ -46,6 +46,12 @@ function registerStrategies() {
 }
 
 describe("yield-router", () => {
+  // Run under the epoch mainnet is on: a transaction is no longer a block of its
+  // own, so yield accrues only over the blocks the tests mine.
+  beforeEach(() => {
+    simnet.setEpoch("4.1");
+  });
+
   it("starts with the default 5% APY and zero TVL", () => {
     const rate = simnet.callReadOnlyFn("yield-router", "get-best-rate", [], deployer);
     expect(rate.result).toStrictEqual(
@@ -156,31 +162,31 @@ describe("yield-router", () => {
     mint(10_000_000, HERMETICA_STRATEGY);
     mint(10_000_000, DUAL_STRATEGY);
 
-    // Zest payout: 50,000,000 * 450 * 52566 / 525600000 = 2,250,256 sats yield. Payout = 52,250,256
+    // Zest payout: 50,000,000 * 450 * 52560 / 525600000 = 2,250,000 sats yield. Payout = 52,250,000
     const zestWithdraw = simnet.callPublicFn(
       "yield-router",
       "withdraw",
       [Cl.uint(Number(zestPosId)), Cl.principal(ZEST_STRATEGY), Cl.principal(TOKEN), Cl.principal(MOCK_ORACLE), Cl.none()],
       wallet2
     );
-    // Hermetica payout: 50,000,000 * 620 * 52566 / 525600000 = 3,100,353 sats yield. Payout = 53,100,353
-    // (Note: one extra block mined for Zest withdraw)
+    expect(zestWithdraw.result).toStrictEqual(Cl.ok(Cl.uint(52_250_000)));
+
+    // Hermetica payout: 50,000,000 * 620 * 52560 / 525600000 = 3,100,000 sats yield. Payout = 53,100,000
     const hermeticaWithdraw = simnet.callPublicFn(
       "yield-router",
       "withdraw",
       [Cl.uint(Number(hermeticaPosId)), Cl.principal(HERMETICA_STRATEGY), Cl.principal(TOKEN), Cl.principal(MOCK_ORACLE), Cl.none()],
       wallet2
     );
-    expect(hermeticaWithdraw.result).toStrictEqual(Cl.ok(Cl.uint(53_100_353)));
+    expect(hermeticaWithdraw.result).toStrictEqual(Cl.ok(Cl.uint(53_100_000)));
 
-    // Dual payout: 50,000,000 * 850 * 52566 / 525600000 = 4,250,485 sats yield. Payout = 54,250,485
-    // (Note: one more block mined for Hermetica withdraw)
+    // Dual payout: 50,000,000 * 850 * 52560 / 525600000 = 4,250,000 sats yield. Payout = 54,250,000
     const dualWithdraw = simnet.callPublicFn(
       "yield-router",
       "withdraw",
       [Cl.uint(Number(dualPosId)), Cl.principal(DUAL_STRATEGY), Cl.principal(TOKEN), Cl.principal(MOCK_ORACLE), Cl.none()],
       wallet2
     );
-    expect(dualWithdraw.result).toStrictEqual(Cl.ok(Cl.uint(54_250_485)));
+    expect(dualWithdraw.result).toStrictEqual(Cl.ok(Cl.uint(54_250_000)));
   });
 });

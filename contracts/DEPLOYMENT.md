@@ -55,6 +55,11 @@ brew install clarinet
 clarinet --version
 ```
 
+Since Stacks epoch 4.1 you need Clarinet 4.2 or later (`brew upgrade
+clarinet`). New contracts are always Clarity 7, and a deploy that names a
+Clarity version is rejected, including the pinned version in the older
+`scripts/deploy-zest*.mjs` scripts.
+
 ## 2. Create and fund a deployer account
 
 1. The first time you run `clarinet deployments generate --testnet` (step 3),
