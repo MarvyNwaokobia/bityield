@@ -78,7 +78,6 @@ export async function POST(request: Request) {
     // added context
     positionId: num(p.positionId),
     reason: str(p.reason, 40),
-    visitorId: str(p.visitorId, 64),
     clientAt: str(p.clientAt, 40),
     path: str(p.path, 200),
     firstSeenAt: str(p.firstSeenAt, 40),
@@ -94,8 +93,7 @@ export async function POST(request: Request) {
     utmSource: str(p.utmSource, 100),
     utmMedium: str(p.utmMedium, 100),
     utmCampaign: str(p.utmCampaign, 100),
-    // observed by the server, not supplied by the client
-    userAgent: str(request.headers.get('user-agent'), 300),
+    // observed by the server, not supplied by the client (no device or browser details)
     country: str(request.headers.get('x-vercel-ip-country'), 8),
     raw: rawBody.slice(0, 4000),
   });

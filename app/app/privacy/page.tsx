@@ -41,11 +41,7 @@ export default function PrivacyPage() {
           <h2 className="font-semibold text-white">Stored in your browser</h2>
           <ul className="list-disc pl-5 space-y-1.5">
             <li>An invite code, if you arrived through a personal invite link (<code className="text-zinc-300">?ref=</code>).</li>
-            <li>
-              An anonymous visitor id: a random value that is not derived from anything about you. It lets
-              us tell a returning visitor from a new one.
-            </li>
-            <li>Where you first came from (the referring site and any campaign tags in the link) and how many sessions you have had.</li>
+            <li>Where you first came from (the referring site and any campaign tags in the link) and how many sessions you have had. This is a plain counter, not an identifier.</li>
             <li>Your connected wallet address, kept by your wallet connection so you stay connected.</li>
           </ul>
         </section>
@@ -54,14 +50,14 @@ export default function PrivacyPage() {
           <h2 className="font-semibold text-white">Recorded on our side</h2>
           <p>
             When you visit, connect a wallet, or deposit or withdraw, the app sends us an event. Each event
-            can include your visitor id, invite code, where you came from, the page, and a timestamp. Events
+            can include your invite code, where you came from, the page, and a timestamp. Events
             for connecting a wallet and for deposits and withdrawals include your wallet address, the
-            amount, the route and the transaction id. This is how a visitor id gets linked to a wallet
-            address once you connect.
+            amount, the route and the transaction id.
           </p>
           <p>
-            Our server also notes your browser type and your country (coarse, from the hosting platform). It
-            does not store your IP address. Events are kept in a spreadsheet that only the BitYield team can
+            We do not record which device or browser you use, and we do not give your browser an id, so
+            wallets are never linked to each other through a shared device. Our server notes your country
+            (coarse, from the hosting platform) and does not store your IP address. Events are kept in a spreadsheet that only the BitYield team can
             open.
           </p>
         </section>
@@ -95,7 +91,7 @@ export default function PrivacyPage() {
           <h2 className="font-semibold text-white">Opting out</h2>
           <p>
             You can clear BitYield&apos;s site data in your browser settings at any time, which resets your
-            visitor id. To ask about or remove data tied to your wallet address or email, reply to the
+            invite code, first-source note and session count. To ask about or remove data tied to your wallet address or email, reply to the
             message that invited you.
           </p>
         </section>

@@ -39,7 +39,6 @@ export interface BetaEvent {
   // Added for the Nov 30 review. All optional, all additive.
   positionId?: number;
   reason?: string; // *_failed events: 'timeout' | 'failed' | 'error'
-  visitorId?: string; // anonymous random id; ties visits to a wallet once it connects
   clientAt?: string; // browser clock, for comparison with the server `at`
   path?: string;
   firstSeenAt?: string; // first-touch attribution, written once per browser
@@ -49,7 +48,7 @@ export interface BetaEvent {
   firstUtmMedium?: string;
   firstUtmCampaign?: string;
   isReturning?: boolean; // visit events
-  visitCount?: number; // visit events: sessions so far in this browser
+  visitCount?: number; // visit events: sessions so far in this browser (a counter, not an id)
   landingPath?: string;
   referrer?: string;
   utmSource?: string;
@@ -57,7 +56,6 @@ export interface BetaEvent {
   utmCampaign?: string;
 
   // Server-observed, never taken from the client.
-  userAgent?: string;
   country?: string; // coarse, from the platform header; no IP address is stored
   /** The request body exactly as received, so the log can be audited unedited. */
   raw?: string;
