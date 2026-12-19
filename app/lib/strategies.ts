@@ -64,7 +64,8 @@ export const STRATEGY_OPTIONS: StrategyOption[] = [
     status: 'ended',
     desc: 'Ended. The Dual Stacking program closed in September 2026. Our strategy had enrolled in an older rewards contract that had already stopped paying, so it never received rewards.',
     riskNote: 'This route no longer earns anything. Our strategy was enrolled in an older rewards contract that stopped paying in November 2025, and the Dual Stacking program itself closed in September 2026. Open positions can be withdrawn.',
-    positionNote: 'Not earning',
+    positionNote: 'Never earned rewards',
+    withdrawWarning: 'This position has never earned any rewards, including before the Dual Stacking program ended. You can withdraw your full deposit.',
   },
   {
     id: 'hermetica',
