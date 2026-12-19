@@ -39,6 +39,7 @@ export interface BetaEvent {
   // Added for the Nov 30 review. All optional, all additive.
   positionId?: number;
   reason?: string; // *_failed events: 'timeout' | 'failed' | 'error'
+  visitId?: string; // visit events only: a one-off random id for that visit, never stored in the browser
   clientAt?: string; // browser clock, for comparison with the server `at`
   path?: string;
   firstSeenAt?: string; // first-touch attribution, written once per browser

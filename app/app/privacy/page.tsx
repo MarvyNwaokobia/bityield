@@ -56,7 +56,9 @@ export default function PrivacyPage() {
           </p>
           <p>
             We do not record which device or browser you use, and we do not give your browser an id, so
-            wallets are never linked to each other through a shared device. Our server notes your country
+            wallets are never linked to each other through a shared device. Each visit is logged with a
+            random one-time number that is not saved in your browser, so it cannot be matched to a later
+            visit or to a wallet. Our server notes your country
             (coarse, from the hosting platform) and does not store your IP address. Events are kept in a spreadsheet that only the BitYield team can
             open.
           </p>

@@ -85,6 +85,12 @@ function getFirstTouch(): FirstTouch | undefined {
   }
 }
 
+function newVisitId(): string {
+  return typeof crypto !== 'undefined' && 'randomUUID' in crypto
+    ? crypto.randomUUID()
+    : `v-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+}
+
 export type BetaEventType =
   | 'visit'
   | 'wallet_connected'
@@ -155,6 +161,9 @@ export function trackVisit(): void {
   post({
     type: 'visit',
     ...context(),
+    // A one-off random number for this visit. It is not saved in the browser, so
+    // it cannot recognise the same device later or link a visit to a wallet.
+    visitId: newVisitId(),
     isReturning: visits > 1,
     visitCount: visits,
     landingPath: touch.landingPath,

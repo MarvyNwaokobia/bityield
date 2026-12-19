@@ -78,6 +78,7 @@ export async function POST(request: Request) {
     // added context
     positionId: num(p.positionId),
     reason: str(p.reason, 40),
+    visitId: type === 'visit' ? str(p.visitId, 64) : undefined, // visits only, never on wallet events
     clientAt: str(p.clientAt, 40),
     path: str(p.path, 200),
     firstSeenAt: str(p.firstSeenAt, 40),
