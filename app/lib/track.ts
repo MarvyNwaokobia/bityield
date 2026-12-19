@@ -10,7 +10,9 @@
 // Beta invite links carry a per-invitee code (e.g. bityield.click/?ref=alice)
 // so a closed-beta funnel event can be tied back to who was invited without
 // requiring anyone to pre-register a wallet address. Captured on landing and
-// carried in localStorage across navigation to /deposit.
+// carried in sessionStorage across navigation to /deposit. It lasts for that
+// visit only: a code saved for good would stick to a shared device and label
+// every later wallet connected there with whoever opened a link first.
 const REF_STORAGE_KEY = 'bityield.ref';
 const LEGACY_VISITOR_KEY = 'bityield.vid'; // old per-browser id, no longer created; removed if present
 const FIRST_TOUCH_KEY = 'bityield.first_touch'; // where the visitor first came from, written once
@@ -58,9 +60,10 @@ function currentTouch(): FirstTouch {
 export function captureReferralFromUrl(): void {
   if (typeof window === 'undefined') return;
   const ref = new URLSearchParams(window.location.search).get('ref');
-  if (ref) write('local', REF_STORAGE_KEY, ref);
+  if (ref) write('session', REF_STORAGE_KEY, ref);
   try {
     window.localStorage.removeItem(LEGACY_VISITOR_KEY);
+    window.localStorage.removeItem(REF_STORAGE_KEY); // old versions kept the code for good
   } catch {
     // ignore
   }
@@ -69,7 +72,7 @@ export function captureReferralFromUrl(): void {
 
 function getReferralCode(): string | undefined {
   if (typeof window === 'undefined') return undefined;
-  return read('local', REF_STORAGE_KEY) ?? undefined;
+  return read('session', REF_STORAGE_KEY) ?? undefined;
 }
 
 function getFirstTouch(): FirstTouch | undefined {
