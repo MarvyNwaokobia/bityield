@@ -25,6 +25,12 @@ export const STATUS_LABEL: Record<RouteStatus, string> = {
   preview: 'Preview',
 };
 
+// Smallest deposit the app accepts, in sats (0.00001 BTC). The Zest V2 vault
+// rounds down, so a tiny deposit can come back a sat short, and a 1 sat
+// deposit is rejected by the strategy anyway. 1,000 sats is the size of the
+// deposit and withdrawal tested on mainnet on 11 December 2026.
+export const MIN_DEPOSIT_SATS = 1_000;
+
 // Shows the Zest V2 route and accepts deposits into it. Opened after its first
 // real deposit and withdrawal on mainnet (11 December 2026).
 export const ZEST_V2_OPEN: boolean = true;

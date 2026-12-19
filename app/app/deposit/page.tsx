@@ -10,7 +10,7 @@ import { submitDepositTx, type TxPhase } from '@/lib/stacks/tx';
 import { satsToBtc, SATS_PER_BTC, formatApyPercent } from '@/lib/stacks/format';
 import { trackEvent } from '@/lib/track';
 import { fadeSlideUp } from '@/lib/motion';
-import { DEPOSITS_OPEN, STATUS_LABEL, STRATEGY_OPTIONS } from '@/lib/strategies';
+import { DEPOSITS_OPEN, MIN_DEPOSIT_SATS, STATUS_LABEL, STRATEGY_OPTIONS } from '@/lib/strategies';
 import { PausedNotice } from '../components/PausedNotice';
 import { ConnectPrompt } from '../components/ConnectPrompt';
 import { FlowShell } from '../components/app/FlowShell';
@@ -90,6 +90,8 @@ function DepositInner() {
   const overBalance = Number(amount) > balanceBtc;
   const monthlyEarnings = (numericAmount * ((apy ?? 0) / 100)) / 12;
   const amountSats = Math.round(numericAmount * SATS_PER_BTC);
+  const belowMinimum = amountSats > 0 && amountSats < MIN_DEPOSIT_SATS;
+  const minimumBtc = (MIN_DEPOSIT_SATS / SATS_PER_BTC).toFixed(5);
 
   const handleConfirm = async () => {
     if (!address) return;
@@ -149,7 +151,7 @@ function DepositInner() {
   };
   const hasBalance = balanceSats !== null && balanceSats > 0n;
   const onAmountStep = isConnected && step === 'amount' && hasBalance;
-  const canContinue = numericAmount > 0 && !overBalance && selectedStrategyOption.status === 'live';
+  const canContinue = amountSats >= MIN_DEPOSIT_SATS && !overBalance && selectedStrategyOption.status === 'live';
 
   const shellTitle =
     step === 'confirm' ? 'Review deposit' : step === 'pending' ? 'Depositing' : step === 'success' ? 'Done' : step === 'error' ? 'Deposit failed' : 'Deposit';
@@ -258,9 +260,18 @@ function DepositInner() {
                 {amount}
                 <span className="ml-2 text-lg font-semibold text-zinc-500">BTC</span>
               </p>
-              <p className={`mt-2 text-sm ${overBalance ? 'text-red-400' : 'text-zinc-500'}`}>
-                {overBalance ? 'Amount exceeds your available balance' : `Available ${balanceBtc.toFixed(8)} BTC`}
+              <p className={`mt-2 text-sm ${overBalance || belowMinimum ? 'text-red-400' : 'text-zinc-500'}`}>
+                {overBalance
+                  ? 'Amount exceeds your available balance'
+                  : belowMinimum
+                    ? `Minimum deposit is ${minimumBtc} BTC`
+                    : `Available ${balanceBtc.toFixed(8)} BTC`}
               </p>
+              {!overBalance && !belowMinimum && balanceSats !== null && balanceSats < BigInt(MIN_DEPOSIT_SATS) && (
+                <p className="mt-1 text-xs text-amber-400">
+                  Your balance is below the {minimumBtc} BTC minimum deposit, so it cannot be deposited yet.
+                </p>
+              )}
               <div className="mt-4 flex justify-center gap-2">
                 {[0.25, 0.5, 0.75, 1].map((f) => (
                   <button

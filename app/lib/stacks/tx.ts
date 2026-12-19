@@ -16,7 +16,7 @@ import {
   ZEST_V2_VAULT_ID,
 } from './network';
 import { fetchPythPriceFeedBytes } from './pyth';
-import { getRoute } from '@/lib/strategies';
+import { getRoute, MIN_DEPOSIT_SATS } from '@/lib/strategies';
 
 export type TxOutcome =
   | { status: 'success'; txid: string }
@@ -205,6 +205,9 @@ export async function submitDepositTx(
   }
   if (getRoute(strategyName)?.status !== 'live') {
     throw new Error('Deposits into this route are paused.');
+  }
+  if (!Number.isInteger(amountSats) || amountSats < MIN_DEPOSIT_SATS) {
+    throw new Error(`The minimum deposit is ${MIN_DEPOSIT_SATS.toLocaleString('en-US')} sats (0.00001 BTC).`);
   }
   const strategy = STRATEGIES[strategyName];
   if (!strategy) {
