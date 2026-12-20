@@ -51,7 +51,7 @@ export async function GET() {
     const hex = (await fetchFromPyth().catch(() => null)) ?? (await findPublicPriceUpdate());
     if (!hex) {
       return NextResponse.json(
-        { error: 'No fresh price is available right now, so nothing was sent. Try again later.' },
+        { error: 'Withdrawals from this older Zest route are waiting on a price feed that is not available right now. Nothing was sent and your deposit is untouched.' },
         { status: 502 }
       );
     }
