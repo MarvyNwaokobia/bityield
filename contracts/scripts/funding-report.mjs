@@ -103,8 +103,13 @@ for (const [wallet, info] of depositors) {
     for (const tr of e.ft_transfers ?? []) {
       if (!tr.asset_identifier?.startsWith(SBTC)) continue;
       if (tr.recipient === wallet && tr.sender !== wallet) {
-        sbtcIn.push({ time, from: tr.sender, amount: tr.amount, txid: e.tx.tx_id, via: 'transfer' });
-        peers.add(tr.sender);
+        if (!tr.sender) {
+          // A bridge deposit is a mint, which the transfers feed reports with an empty sender.
+          sbtcIn.push({ time, from: null, amount: tr.amount, txid: e.tx.tx_id, via: 'bridge-mint' });
+        } else {
+          sbtcIn.push({ time, from: tr.sender, amount: tr.amount, txid: e.tx.tx_id, via: 'transfer' });
+          peers.add(tr.sender);
+        }
       } else if (tr.sender === wallet && tr.recipient !== wallet) {
         outs.push({ time, to: tr.recipient, amount: Number(tr.amount) });
         peers.add(tr.recipient);
