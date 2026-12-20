@@ -275,7 +275,15 @@ function WithdrawPageInner() {
               onDone={() => router.push('/dashboard')}
               doneLabel="Back to Home"
               explorerUrl={txid ? explorerTxUrl(txid) : undefined}
-            />
+            >
+              {process.env.NEXT_PUBLIC_FEEDBACK_FORM_URL && (
+                <p className="mb-2 text-center text-sm text-zinc-500">
+                  <a href={process.env.NEXT_PUBLIC_FEEDBACK_FORM_URL} target="_blank" rel="noopener noreferrer" className="text-bitcoin/90 hover:text-bitcoin hover:underline">
+                    Got 2 minutes? Tell us how this felt →
+                  </a>
+                </p>
+              )}
+            </SuccessCard>
           </motion.div>
         )}
 
