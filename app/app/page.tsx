@@ -8,6 +8,7 @@ import { Logo } from './components/Logo';
 import { RevealOnScroll, RevealItem } from './components/RevealOnScroll';
 import { PrimaryLinkButton } from './components/Button';
 import { WaitlistForm } from './components/WaitlistForm';
+import { BetaNotice } from './components/BetaNotice';
 import { PausedNotice } from './components/PausedNotice';
 import { ZEST_V2_OPEN } from '@/lib/strategies';
 import { fadeSlideUp, staggerContainer } from '@/lib/motion';
@@ -288,6 +289,7 @@ export default function Home() {
               for early access at launch.
             </motion.p>
             <motion.div variants={fadeSlideUp}>
+              <BetaNotice className="mt-6 max-w-lg mx-auto lg:mx-0" />
               <PausedNotice className="mt-6 max-w-lg mx-auto lg:mx-0" />
             </motion.div>
           </motion.div>
@@ -370,7 +372,7 @@ export default function Home() {
             $1.3 trillion in Bitcoin earns 0%
           </h2>
           <p className="text-lg text-zinc-400 leading-relaxed max-w-xl mx-auto">
-            The yield infrastructure is already live and audited on Stacks. BitYield is the
+            The yield infrastructure is already live on Stacks. BitYield is the
             simple front door, so your Bitcoin doesn’t have to sit idle.
           </p>
         </RevealOnScroll>
@@ -431,7 +433,7 @@ export default function Home() {
             </h2>
             <p className="text-zinc-400 leading-relaxed max-w-lg mx-auto mb-8">
               {ZEST_V2_OPEN
-                ? 'BitYield is on Bitcoin mainnet as a controlled demo. Leave your email and you’ll be among the first let in when we open to everyone.'
+                ? 'BitYield is in beta testing on Bitcoin mainnet. Leave your email and we’ll tell you when the contract has been audited and is ready for regular use.'
                 : 'BitYield is on Bitcoin mainnet as a controlled demo, with deposits paused. Leave your email and you’ll be among the first to hear when they reopen, and among the first let in when we open to everyone.'}
             </p>
             <div className="max-w-xl mx-auto">

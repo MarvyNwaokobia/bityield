@@ -4,7 +4,7 @@ import { Logo } from '../components/Logo';
 
 export const metadata: Metadata = {
   title: 'Privacy · BitYield',
-  description: 'What BitYield stores in your browser, what it records during the closed beta, and who else sees your data.',
+  description: 'What BitYield stores in your browser, what it records during the beta, and who else sees your data.',
 };
 
 export default function PrivacyPage() {
@@ -24,7 +24,7 @@ export default function PrivacyPage() {
             What BitYield records
           </h1>
           <p>
-            BitYield is in a closed beta. To understand how people find and use it, the app records
+            BitYield is in beta testing. To understand how people find and use it, the app records
             some activity. This page lists exactly what, in plain language.
           </p>
         </header>

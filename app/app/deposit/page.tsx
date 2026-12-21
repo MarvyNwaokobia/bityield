@@ -12,6 +12,7 @@ import { trackEvent } from '@/lib/track';
 import { fadeSlideUp } from '@/lib/motion';
 import { DEPOSITS_OPEN, MIN_DEPOSIT_SATS, STATUS_LABEL, STRATEGY_OPTIONS } from '@/lib/strategies';
 import { PausedNotice } from '../components/PausedNotice';
+import { BetaNotice } from '../components/BetaNotice';
 import { ConnectPrompt } from '../components/ConnectPrompt';
 import { FlowShell } from '../components/app/FlowShell';
 import { Keypad, applyAmountKey } from '../components/app/Keypad';
@@ -190,6 +191,7 @@ function DepositInner() {
       close={step === 'success' || step === 'error'}
       footer={footer}
     >
+      {step === 'amount' && <BetaNotice compact className="mb-2" />}
       <AnimatePresence mode="wait">
         {!isConnected && step === 'amount' && (
           <motion.div key="connect" initial="initial" animate="animate" exit="exit" variants={fadeSlideUp} className="my-auto">

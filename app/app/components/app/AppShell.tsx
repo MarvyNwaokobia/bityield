@@ -7,6 +7,7 @@ import type { ReactNode } from 'react';
 import { Logo } from '../Logo';
 import { ConnectWalletButton } from '../ConnectWalletButton';
 import { PausedNotice } from '../PausedNotice';
+import { BetaNotice } from '../BetaNotice';
 import { DEPOSITS_OPEN } from '@/lib/strategies';
 import { AccountIcon, ActivityIcon, EarnIcon, HomeIcon } from './Icons';
 
@@ -116,6 +117,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </header>
       <main className="md:pl-60">
         <div className="mx-auto w-full max-w-2xl px-4 pt-6 pb-28 md:max-w-3xl md:px-8 md:pt-10 md:pb-16 xl:max-w-6xl xl:px-12">
+          <BetaNotice className="mb-6" />
           <PausedNotice className="mb-6" />
           {children}
         </div>
