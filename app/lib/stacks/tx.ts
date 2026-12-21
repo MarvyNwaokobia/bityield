@@ -50,6 +50,20 @@ const POLL_INTERVAL_MS = 2_500;
 // leaves the user without a link for more than a few seconds.
 const SEEN_FALLBACK_MS = 8_000;
 
+// Wallets do not agree on how they report a closed or rejected prompt: one of
+// the library's two codes, the EIP-1193 style 4001, or only a message.
+function isWalletCancel(err: unknown): boolean {
+  const { code, message } = (err ?? {}) as { code?: number; message?: string };
+  if (code === JsonRpcErrorCode.UserRejection || code === JsonRpcErrorCode.UserCanceled || code === 4001) return true;
+  return /user (rejected|denied|cancell?ed)|(rejected|denied|cancell?ed) by (the )?user/i.test(message ?? '');
+}
+
+/** What the event log records for a deposit or withdrawal that threw. */
+export function errorReason(err: unknown): string {
+  const message = (err as { message?: string } | null)?.message ?? String(err);
+  return `error: ${message}`.slice(0, 200);
+}
+
 async function sponsorAndBroadcast(serializedTx: string): Promise<string> {
   const res = await fetch('/api/sponsor-tx', {
     method: 'POST',
@@ -171,10 +185,7 @@ async function submitSponsoredContractCall(
         : { postConditionMode: 'allow' as const }),
     });
   } catch (err) {
-    const code = (err as { code?: number }).code;
-    if (code === JsonRpcErrorCode.UserRejection || code === JsonRpcErrorCode.UserCanceled) {
-      return { status: 'cancelled' };
-    }
+    if (isWalletCancel(err)) return { status: 'cancelled' };
     throw err;
   }
 

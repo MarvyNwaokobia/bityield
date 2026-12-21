@@ -107,7 +107,7 @@ interface BetaEventData {
   amountSats?: number;
   txid?: string;
   positionId?: number;
-  /** For *_failed events: the outcome ('timeout', 'failed', 'error'). */
+  /** For *_failed events: 'cancelled', 'timeout', 'failed: <status>' or 'error: <message>'. */
   reason?: string;
 }
 

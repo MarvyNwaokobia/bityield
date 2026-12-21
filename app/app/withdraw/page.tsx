@@ -5,7 +5,7 @@ import { useSearchParams, useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import { useWallet } from '@/lib/stacks/wallet';
 import { getPositions, positionValueSats, type Position } from '@/lib/stacks/contract';
-import { submitWithdrawTx, type TxPhase } from '@/lib/stacks/tx';
+import { errorReason, submitWithdrawTx, type TxPhase } from '@/lib/stacks/tx';
 import { trackEvent } from '@/lib/track';
 import { type StrategyName, explorerTxUrl } from '@/lib/stacks/network';
 import { formatBtc, satsToBtc, formatApyPercent } from '@/lib/stacks/format';
@@ -94,6 +94,7 @@ function WithdrawPageInner() {
         setStep('success');
         trackEvent('withdraw_completed', { ...eventBase, txid: outcome.txid });
       } else if (outcome.status === 'cancelled') {
+        trackEvent('withdraw_failed', { ...eventBase, reason: 'cancelled' });
         setStep('confirm');
       } else if (outcome.status === 'timeout') {
         trackEvent('withdraw_failed', { ...eventBase, reason: 'timeout', txid: lastTxid });
@@ -102,14 +103,14 @@ function WithdrawPageInner() {
         );
         setStep('error');
       } else {
-        trackEvent('withdraw_failed', { ...eventBase, reason: 'failed', txid: lastTxid });
+        trackEvent('withdraw_failed', { ...eventBase, reason: `failed: ${outcome.reason}`, txid: lastTxid });
         setErrorMessage(
           'This sometimes happens when network conditions change. Your position has not changed.'
         );
         setStep('error');
       }
     } catch (err) {
-      trackEvent('withdraw_failed', { ...eventBase, reason: 'error', txid: lastTxid });
+      trackEvent('withdraw_failed', { ...eventBase, reason: errorReason(err), txid: lastTxid });
       setErrorMessage(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
       setStep('error');
     }

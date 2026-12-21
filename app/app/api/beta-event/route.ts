@@ -77,7 +77,7 @@ export async function POST(request: Request) {
     at: new Date().toISOString(),
     // added context
     positionId: num(p.positionId),
-    reason: str(p.reason, 40),
+    reason: str(p.reason, 200),
     visitId: type === 'visit' ? str(p.visitId, 64) : undefined, // visits only, never on wallet events
     clientAt: str(p.clientAt, 40),
     path: str(p.path, 200),

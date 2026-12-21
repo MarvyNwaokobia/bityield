@@ -6,7 +6,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { useWallet } from '@/lib/stacks/wallet';
 import { getSbtcBalanceSats } from '@/lib/stacks/balances';
 import { getOpenRouteRates } from '@/lib/stacks/contract';
-import { submitDepositTx, type TxPhase } from '@/lib/stacks/tx';
+import { errorReason, submitDepositTx, type TxPhase } from '@/lib/stacks/tx';
 import { satsToBtc, SATS_PER_BTC, formatApyPercent } from '@/lib/stacks/format';
 import { trackEvent } from '@/lib/track';
 import { fadeSlideUp } from '@/lib/motion';
@@ -121,6 +121,7 @@ function DepositInner() {
           txid: outcome.txid,
         });
       } else if (outcome.status === 'cancelled') {
+        trackEvent('deposit_failed', { wallet: address ?? undefined, strategy: selectedStrategy, amountSats, reason: 'cancelled' });
         setStep('confirm');
       } else if (outcome.status === 'timeout') {
         trackEvent('deposit_failed', { wallet: address ?? undefined, strategy: selectedStrategy, amountSats, reason: 'timeout', txid: lastTxid });
@@ -129,14 +130,14 @@ function DepositInner() {
         );
         setStep('error');
       } else {
-        trackEvent('deposit_failed', { wallet: address ?? undefined, strategy: selectedStrategy, amountSats, reason: 'failed', txid: lastTxid });
+        trackEvent('deposit_failed', { wallet: address ?? undefined, strategy: selectedStrategy, amountSats, reason: `failed: ${outcome.reason}`, txid: lastTxid });
         setErrorMessage(
           'This sometimes happens when network conditions change. Your balance is unaffected.'
         );
         setStep('error');
       }
     } catch (err) {
-      trackEvent('deposit_failed', { wallet: address ?? undefined, strategy: selectedStrategy, amountSats, reason: 'error', txid: lastTxid });
+      trackEvent('deposit_failed', { wallet: address ?? undefined, strategy: selectedStrategy, amountSats, reason: errorReason(err), txid: lastTxid });
       setErrorMessage(err instanceof Error ? err.message : 'Something went wrong. Please try again.');
       setStep('error');
     }

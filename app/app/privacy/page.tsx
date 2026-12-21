@@ -52,7 +52,8 @@ export default function PrivacyPage() {
             When you visit, connect a wallet, or deposit or withdraw, the app sends us an event. Each event
             can include your invite code, where you came from, the page, and a timestamp. Events
             for connecting a wallet and for deposits and withdrawals include your wallet address, the
-            amount, the route and the transaction id.
+            amount, the route and the transaction id. If a deposit or withdrawal does not go through, the
+            event also says whether it was cancelled, or what the error message was.
           </p>
           <p>
             We do not record which device or browser you use, and we do not give your browser an id, so
