@@ -59,7 +59,11 @@ export function WalletProvider({ children }: { children: ReactNode }) {
   const connect = useCallback(async () => {
     setIsConnecting(true);
     try {
-      await connectWallet({ network: NETWORK_NAME });
+      // Xverse validates the wallet_connect network as "Mainnet" | "Testnet" |
+      // "Signet" and silently never answers a lowercase "mainnet", so on mainnet
+      // send no network and let the wallet use its active one. Leather accepts
+      // either form.
+      await connectWallet(NETWORK_NAME === 'mainnet' ? undefined : { network: NETWORK_NAME });
       notifyWalletChanged();
       const connectedAddress = readStoredAddress();
       if (connectedAddress) trackEvent('wallet_connected', { wallet: connectedAddress });
