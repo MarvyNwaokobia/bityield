@@ -64,7 +64,7 @@ function Sidebar() {
             Deposit
           </Link>
         )}
-        <ConnectWalletButton />
+        <ConnectWalletButton menuPlacement="up" />
       </div>
     </aside>
   );

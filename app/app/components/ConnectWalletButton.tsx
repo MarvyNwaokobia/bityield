@@ -9,7 +9,8 @@ function truncate(address: string): string {
   return `${address.slice(0, 5)}…${address.slice(-4)}`;
 }
 
-export function ConnectWalletButton() {
+export function ConnectWalletButton({ menuPlacement = 'down' }: { menuPlacement?: 'down' | 'up' }) {
+  const up = menuPlacement === 'up';
   const { address, isConnected, isConnecting, connect, disconnect } = useWallet();
   const [justConnected, setJustConnected] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -93,12 +94,12 @@ export function ConnectWalletButton() {
         <AnimatePresence>
           {menuOpen && (
             <motion.div
-              initial={{ opacity: 0, y: -6, scale: 0.98 }}
+              initial={{ opacity: 0, y: up ? 6 : -6, scale: 0.98 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: -6, scale: 0.98 }}
+              exit={{ opacity: 0, y: up ? 6 : -6, scale: 0.98 }}
               transition={{ duration: 0.14, ease: 'easeOut' }}
               role="menu"
-              className="absolute right-0 mt-2 w-48 bg-zinc-900 border border-zinc-800 rounded-xl shadow-xl overflow-hidden z-50"
+              className={`absolute w-48 ${up ? 'bottom-full left-0 mb-2' : 'right-0 mt-2'} bg-zinc-900 border border-zinc-800 rounded-xl shadow-xl overflow-hidden z-50`}
             >
               <button
                 type="button"
