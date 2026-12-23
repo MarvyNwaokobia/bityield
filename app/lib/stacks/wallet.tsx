@@ -16,6 +16,7 @@ import {
 } from '@stacks/connect';
 import { NETWORK_NAME } from './network';
 import { trackEvent } from '@/lib/track';
+import { rememberStxPublicKey } from './pubkey';
 
 interface WalletContextValue {
   address: string | null;
@@ -63,7 +64,8 @@ export function WalletProvider({ children }: { children: ReactNode }) {
       // "Signet" and silently never answers a lowercase "mainnet", so on mainnet
       // send no network and let the wallet use its active one. Leather accepts
       // either form.
-      await connectWallet(NETWORK_NAME === 'mainnet' ? undefined : { network: NETWORK_NAME });
+      const connected = await connectWallet(NETWORK_NAME === 'mainnet' ? undefined : { network: NETWORK_NAME });
+      rememberStxPublicKey(connected?.addresses);
       notifyWalletChanged();
       const connectedAddress = readStoredAddress();
       if (connectedAddress) trackEvent('wallet_connected', { wallet: connectedAddress });

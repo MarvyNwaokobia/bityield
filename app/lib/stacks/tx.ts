@@ -1,11 +1,23 @@
-import { JsonRpcErrorCode, request } from '@stacks/connect';
+import { getLocalStorage, getSelectedProviderId, JsonRpcErrorCode, request } from '@stacks/connect';
 // Import the CV factory functions directly rather than via the `Cl` namespace
 // object: production tree-shaking strips the namespace's methods (`Cl.uint is
 // not a function`), but directly-referenced named exports survive.
-import { uintCV, stringAsciiCV, principalCV, bufferCV, someCV, noneCV, type ClarityValue, type PostCondition } from '@stacks/transactions';
+import {
+  uintCV,
+  stringAsciiCV,
+  principalCV,
+  bufferCV,
+  someCV,
+  noneCV,
+  makeUnsignedContractCall,
+  PostConditionMode,
+  type ClarityValue,
+  type PostCondition,
+} from '@stacks/transactions';
 import {
   HIRO_API_URL,
   NETWORK_NAME,
+  network,
   SBTC_ASSET_ID,
   SBTC_TOKEN,
   YIELD_ROUTER,
@@ -17,6 +29,7 @@ import {
 } from './network';
 import { fetchPythPriceFeedBytes } from './pyth';
 import { getRoute, MIN_DEPOSIT_SATS } from '@/lib/strategies';
+import { getStxPublicKey } from './pubkey';
 
 export type TxOutcome =
   | { status: 'success'; txid: string }
@@ -153,6 +166,44 @@ function zestV2WithdrawLimits(strategy: string): PostCondition[] {
   ];
 }
 
+
+function isXverseSelected(): boolean {
+  return /xverse/i.test(getSelectedProviderId() ?? '');
+}
+
+/**
+ * Xverse's stx_callContract ignores `sponsored` and builds a normal transaction
+ * that charges the user an STX fee. So for Xverse the sponsored transaction is
+ * built here and handed over with stx_signTransaction, which signs it as the
+ * sponsored transaction it is. Nothing is broadcast; the sponsor route adds the
+ * fee payment and does that.
+ */
+async function signSponsoredWithXverse(
+  functionName: 'deposit' | 'withdraw',
+  functionArgs: ClarityValue[],
+  postConditions?: PostCondition[]
+): Promise<{ transaction: string }> {
+  const owner = getLocalStorage()?.addresses.stx[0]?.address;
+  if (!owner) throw new Error('Connect your wallet first.');
+  const publicKey = await getStxPublicKey(owner);
+  const unsigned = await makeUnsignedContractCall({
+    contractAddress: YIELD_ROUTER!.address,
+    contractName: YIELD_ROUTER!.name,
+    functionName,
+    functionArgs,
+    publicKey,
+    network,
+    client: { baseUrl: HIRO_API_URL },
+    sponsored: true,
+    fee: 0,
+    ...(postConditions
+      ? { postConditions, postConditionMode: PostConditionMode.Deny }
+      : { postConditionMode: PostConditionMode.Allow }),
+  });
+  const signed = await request('stx_signTransaction', { transaction: unsigned.serialize(), broadcast: false });
+  return { transaction: signed.transaction };
+}
+
 /**
  * Signs a `yield-router` contract call with the connected wallet using a
  * sponsored transaction (the user never pays or sees an STX fee), hands the
@@ -170,20 +221,22 @@ async function submitSponsoredContractCall(
   }
 
   onPhase?.('signing');
-  let result;
+  let result: { transaction?: string; txid?: string };
   try {
-    result = await request('stx_callContract', {
-      contract: toContractId(YIELD_ROUTER),
-      functionName,
-      functionArgs,
-      network: NETWORK_NAME,
-      sponsored: true,
-      // The older routes have no declared post-conditions, so deny mode would
-      // abort them.
-      ...(postConditions
-        ? { postConditions, postConditionMode: 'deny' as const }
-        : { postConditionMode: 'allow' as const }),
-    });
+    result = isXverseSelected()
+      ? await signSponsoredWithXverse(functionName, functionArgs, postConditions)
+      : await request('stx_callContract', {
+          contract: toContractId(YIELD_ROUTER),
+          functionName,
+          functionArgs,
+          network: NETWORK_NAME,
+          sponsored: true,
+          // The older routes have no declared post-conditions, so deny mode would
+          // abort them.
+          ...(postConditions
+            ? { postConditions, postConditionMode: 'deny' as const }
+            : { postConditionMode: 'allow' as const }),
+        });
   } catch (err) {
     if (isWalletCancel(err)) return { status: 'cancelled' };
     throw err;
